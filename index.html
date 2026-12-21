@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
+<link rel="manifest" href="/mizan/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/mizan/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ميزان الشارع">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>ميزان الشارع — صوّر المنتج واعرف سعره وعلامات الشبهة</title>
 <meta name="description" content="صوّر أي منتج بكاميرا الموبايل: ميزان الشارع يقولك نوعه والبراند المتوقع، وعلامات الشبهة الظاهرة في الصورة، ونطاق سعره في مصر، وقائمة تتأكد منها قبل ما تدفع.">
 <style>
@@ -218,6 +223,7 @@
   </div>
 
   <footer>
+    <button id="btnInstall" hidden style="margin-top:10px;font:inherit;font-size:13px;font-weight:700;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--acc)">ثبّت التطبيق</button>
     ميزان الشارع · تحليل بصري + أسعار من السوق المصري<br>
     <span id="metaLine"></span>
   </footer>
@@ -438,6 +444,7 @@ function render(data){
         const pct = Math.round((1 - o.price / o.was_price) * 100);
         bits.push(`كان ${egp(o.was_price)} (خصم ${pct}%)`);
       }
+      if (o.updated_at) bits.push(`آخر تحديث: ${esc(o.updated_at)}`);
       return bits.length ? `<br><small style="color:var(--good)">${bits.join(" · ")}</small>` : "";
     };
     $("rOffers").innerHTML = (p.offers || []).map((o) => {
@@ -691,6 +698,28 @@ $("btnGo").onclick = analyse;
 $("btnReset").onclick = reset;
 $("btnRetry").onclick = analyse;
 $("btnAgain").onclick = reset;
+
+// Install: only offered when this browser says this app can be installed.
+let installEvent = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installEvent = e;
+  const b = document.getElementById("btnInstall");
+  if (b) b.hidden = false;
+});
+const installBtn = document.getElementById("btnInstall");
+if (installBtn) installBtn.onclick = async () => {
+  if (!installEvent) return;
+  installEvent.prompt();
+  try { await installEvent.userChoice; } catch (e) {}
+  installEvent = null;
+  installBtn.hidden = true;
+};
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/mizan/sw.js", { scope: "/mizan/" }).catch(() => {});
+  });
+}
 </script>
 </body>
 </html>
