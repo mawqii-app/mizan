@@ -154,6 +154,7 @@
       <div class="bar"><i id="barFill"></i><u id="barMedian"></u></div>
       <p class="tiny" style="text-align:start;margin:8px 0 0">الوسيط <b id="rMedian"></b> جنيه · النطاق ده بيغطي نص العروض المطابقة (بين الربع الأول والربع التالت).</p>
       <div id="rCheapest" style="margin-top:10px"></div>
+      <div id="rStores" style="margin-top:8px"></div>
       <p class="tiny" style="text-align:start;margin-top:6px" id="rFiltered"></p>
       <div id="rOffers" style="margin-top:8px"></div>
       <p class="tiny" style="text-align:start;margin-top:12px">أسعار من نون وأمازون مصر لحظة التحليل. بتتغير كل يوم — افتح اللينك وشوف السعر الحالي.</p>
@@ -300,7 +301,7 @@ function render(data){
     $("priceCard").classList.remove("hidden");
     $("rMin").textContent = egp(p.low);
     $("rMax").textContent = egp(p.high);
-    $("rCount").textContent = p.count ? `من ${p.count} عرض مطابق` : "";
+    $("rCount").textContent = p.count ? `من ${p.count} عرض مطابق${p.main_store ? " · " + p.main_store : ""}` : "";
     $("rMedian").textContent = p.median ? egp(p.median) : "—";
     if (p.median && p.high > p.low) {
       const pos = Math.max(0, Math.min(100, ((p.median - p.low) / (p.high - p.low)) * 100));
@@ -319,6 +320,11 @@ function render(data){
          </a>`
       : "";
 
+    const stores = p.by_store || [];
+    $("rStores").innerHTML = stores.length > 1
+      ? stores.map((st) => `<div class="kv"><span>${esc(st.store)}</span><b>${egp(st.low)} – ${egp(st.high)} <span style="color:var(--muted);font-weight:600">(${st.count})</span></b></div>`).join("")
+      : "";
+
     $("rFiltered").textContent = p.total
       ? `اتفحص ${p.total} عرض، دخل منهم ${p.count} مطابق بعد استبعاد ${p.dropped} (قطع غيار وأكسسوارات أو موديل مختلف).`
       : "";
@@ -335,6 +341,11 @@ function render(data){
     $("rMax").textContent = "—";
     $("rCount").textContent = "";
     $("rCheapest").innerHTML = "";
+    const stores = p.by_store || [];
+    $("rStores").innerHTML = stores.length > 1
+      ? stores.map((st) => `<div class="kv"><span>${esc(st.store)}</span><b>${egp(st.low)} – ${egp(st.high)} <span style="color:var(--muted);font-weight:600">(${st.count})</span></b></div>`).join("")
+      : "";
+
     $("rFiltered").textContent = p.total ? `اتفحص ${p.total} عرض ومفيش عرض مطابق للموديل ده.` : "";
     $("rOffers").innerHTML = `<p class="tiny" style="text-align:start">مفيش عروض مطابقة على نون أو أمازون مصر للاستعلام ده. جرّب تصور البراند أو الموديل بوضوح، أو دوّر يدوي: <a href="https://www.noon.com/egypt-en/search/?q=${encodeURIComponent(a.search_query || a.product_type_ar || "")}" target="_blank" rel="noopener">نون</a> · <a href="https://www.amazon.eg/s?k=${encodeURIComponent(a.search_query || a.product_type_ar || "")}" target="_blank" rel="noopener">أمازون</a></p>`;
   }
