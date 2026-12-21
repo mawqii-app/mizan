@@ -307,9 +307,10 @@ function render(data){
     $("priceHead").textContent = brandLevel
       ? "نطاق سعري تقريبي في مصر (جنيه)"
       : "نطاق السعر الغالب في مصر (جنيه)";
-    $("rLevel").innerHTML = brandLevel
-      ? `<span class="chip">تقدير على مستوى البراند</span> ${esc(p.label_ar || "النطاق ده على مستوى البراند، الموديل مش متأكد منه")}`
-      : "";
+    const notes = [];
+    if (brandLevel) notes.push(`<span class="chip">تقدير على مستوى البراند</span> ${esc(p.label_ar || "النطاق ده على مستوى البراند، الموديل مش متأكد منه")}`);
+    if (p.store_note_ar) notes.push(`<span class="chip">فرق كبير بين المتاجر</span> ${esc(p.store_note_ar)}`);
+    $("rLevel").innerHTML = notes.join("<br>");
     $("rMin").textContent = egp(p.low);
     $("rMax").textContent = egp(p.high);
     $("rCount").textContent = p.count ? `من ${p.count} عرض مطابق${p.main_store ? " · " + p.main_store : ""}` : "";
