@@ -90,6 +90,30 @@
     <p class="tag">صوّر المنتج — واعرف سعره في مصر وعلامات الشبهة قبل ما تدفع</p>
   </header>
 
+  <div class="card" id="lookupCard">
+    <h2>عندك اسم الموديل؟ اكتبه واعرف السعر على طول</h2>
+    <div class="row" style="margin-top:8px">
+      <input id="lkQ" type="text" placeholder="مثال: Casio EF-312D" style="flex:1;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#0a1024;color:var(--fg);font-size:15px">
+      <button class="primary" id="btnLookup" style="flex:0 0 auto">شوف السعر</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <select id="lkCat" style="flex:1;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#0a1024;color:var(--fg);font-size:15px">
+        <option value="">النوع (اختياري)</option>
+        <option value="watch">ساعة</option>
+        <option value="phone">موبايل</option>
+        <option value="headphones">سماعة</option>
+        <option value="shoes">جزمة</option>
+        <option value="bag">شنطة</option>
+        <option value="perfume">عطر</option>
+        <option value="laptop">لابتوب</option>
+        <option value="tablet">تابلت</option>
+        <option value="appliance">جهاز منزلي</option>
+        <option value="clothes">هدوم</option>
+      </select>
+    </div>
+    <p class="tiny">البحث بالاسم مش بيستخدم تحليل صورة، فمش بياخد من حد التحليل اليومي. لو كتبت البراند بس، هنعرض نطاق البراند كله.</p>
+  </div>
+
   <div class="card" id="shootCard">
     <div class="shoot">
       <button class="primary" id="btnCam">📷 صوّر المنتج</button>
@@ -422,6 +446,32 @@ $("btnCam").onclick = () => $("fileCam").click();
 $("btnUp").onclick = () => $("fileUp").click();
 $("fileCam").onchange = (e) => pickFile(e.target);
 $("fileUp").onchange = (e) => pickFile(e.target);
+$("btnLookup").onclick = async () => {
+  const q = $("lkQ").value.trim();
+  if (q.length < 2) { $("lkQ").focus(); return; }
+  $("lookupCard").classList.add("hidden");
+  $("errCard").classList.add("hidden");
+  $("loadCard").classList.remove("hidden");
+  $("stepText").textContent = "بندور على السعر…";
+  try {
+    const r = await fetch(API + "/lookup", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ q, category: $("lkCat").value || undefined }),
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || "مشكلة في البحث");
+    render(data);
+    $("loadCard").classList.add("hidden");
+    $("results").classList.remove("hidden");
+    $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) {
+    $("loadCard").classList.add("hidden");
+    $("lookupCard").classList.remove("hidden");
+    $("errCard").classList.remove("hidden");
+    $("errText").textContent = (e && e.message) || "مش عارف أوصل للسيرفر دلوقتي.";
+  }
+};
 $("btnGo").onclick = analyse;
 $("btnReset").onclick = reset;
 $("btnRetry").onclick = analyse;
