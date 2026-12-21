@@ -113,6 +113,16 @@
     .cats label{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;border:1px solid var(--line);
       background:var(--soft2);border-radius:999px;padding:6px 12px;color:var(--txt)}
     .cats input{accent-color:var(--acc);width:16px;height:16px;margin:0}
+    .trial{display:block;margin:2px auto 0;background:none;border:0;font:inherit;font-size:12.5px;
+      font-weight:700;color:var(--gold);padding:2px 6px;text-decoration:underline;text-underline-offset:3px}
+    .adminbox{margin-top:6px}
+    .adminbox input{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);
+      background:#fff;color:var(--fg);font:inherit;font-size:15px;letter-spacing:1px;text-align:center}
+    .arep{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
+    .arep .r1{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:13px}
+    .arep .rr{background:var(--acc);color:#fff;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700}
+    .arep .k{color:var(--muted);font-size:12px}
+    .arep .nt{margin-top:6px;font-size:12.5px;line-height:1.6}
     .rep{font-size:13px;font-weight:700;color:var(--acc);background:var(--soft2);border:1px solid var(--line);
       border-radius:10px;padding:8px 14px;width:100%}
     .chipbtn{font-size:13.5px;font-weight:700;padding:8px 14px;border-radius:999px;border:1px solid var(--line);
@@ -136,10 +146,29 @@
   <header>
     <button class="gear" id="btnSettings" aria-label="الإعدادات" title="الإعدادات">⚙</button>
     <div class="logo"><span class="dot"></span> مرايا</div>
-    <p class="tiny" style="margin:2px 0 0;color:var(--gold);font-weight:700">نسخة تجريبية</p>
+    <button class="trial" id="btnTrial" aria-label="بلاغات مرايا">نسخة تجريبية</button>
     <p class="tag">شامبو، كريم، مكياج، عطر — اعرف سعره الحقيقي في مصر قبل ما تدفع</p>
     <p class="tiny hidden" id="remainLine" style="margin-top:4px"></p>
   </header>
+
+  <div class="sheetWrap" id="adminWrap">
+    <div class="sheet" role="dialog" aria-label="بلاغات مرايا">
+      <h3>بلاغات مرايا</h3>
+      <p class="sub" id="adminSub">اكتب الكود اللي معاك، وهتشوف البلاغات اللي وصلت من التطبيق.</p>
+
+      <div class="adminbox" id="adminGate">
+        <input id="adminCode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="الكود">
+        <p class="tiny hidden" id="adminMsg" style="text-align:start;margin:8px 0 0"></p>
+      </div>
+
+      <div id="adminList" class="hidden"></div>
+
+      <div class="actions">
+        <button class="reset" id="adminLock">اقفل</button>
+        <button class="done" id="adminOpen">افتح</button>
+      </div>
+    </div>
+  </div>
 
   <div class="sheetWrap" id="reportWrap">
     <div class="sheet" role="dialog" aria-label="بلّغ عن غلط">
@@ -996,6 +1025,92 @@ $("repSend").onclick = async () => {
     $("repSend").disabled = false;
   }
 };
+
+// ---- in-app reports -------------------------------------------------------
+const ADMIN_KEY = "maraya_admin_v1";
+function adminOpen(open) {
+  const w = $("adminWrap");
+  w.classList.toggle("open", open);
+  document.body.style.overflow = open ? "hidden" : "";
+  if (open) {
+    const code = localStorage.getItem(ADMIN_KEY) || "";
+    $("adminCode").value = code;
+    $("adminMsg").classList.add("hidden");
+    if (code) loadReports(code);
+    else { $("adminList").classList.add("hidden"); $("adminGate").classList.remove("hidden"); }
+  }
+}
+function adminMsg(txt) {
+  const m = $("adminMsg");
+  m.textContent = txt;
+  m.style.color = "#a02c3c";
+  m.classList.remove("hidden");
+}
+function repWhen(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return "";
+  const p = (n) => String(n).padStart(2, "0");
+  return p(d.getDate()) + "/" + p(d.getMonth() + 1) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+function repCard(r) {
+  const bits = [];
+  if (r.product) bits.push('<span class="k">المنتج:</span> ' + esc(r.product));
+  if (r.price != null && r.price !== "") bits.push('<span class="k">السعر:</span> ' + esc(r.price) + " جنيه");
+  if (r.store) bits.push('<span class="k">المتجر:</span> ' + esc(r.store));
+  if (r.gov) bits.push('<span class="k">المحافظة:</span> ' + esc(r.gov));
+  if (r.query) bits.push('<span class="k">الاستعلام:</span> ' + esc(r.query));
+  return '<div class="arep"><div class="r1"><span class="rr">' + esc(r.reason || "بلاغ") + "</span>" +
+    '<span class="k">' + repWhen(r.at) + "</span></div>" +
+    (bits.length ? '<div class="r1">' + bits.join(" · ") + "</div>" : "") +
+    (r.note ? '<div class="nt">' + esc(r.note) + "</div>" : "") + "</div>";
+}
+async function loadReports(code) {
+  const list = $("adminList");
+  list.classList.remove("hidden");
+  list.innerHTML = '<p class="tiny" style="text-align:start">بنحمّل…</p>';
+  try {
+    const r = await fetch(API + "/admin/reports", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ code }),
+    });
+    if (r.status === 401) {
+      localStorage.removeItem(ADMIN_KEY);
+      list.classList.add("hidden");
+      $("adminGate").classList.remove("hidden");
+      adminMsg("الكود مش مظبوط. جرّب تاني.");
+      return;
+    }
+    if (!r.ok) throw new Error("bad");
+    const d = await r.json();
+    const rows = (d && d.reports) || [];
+    localStorage.setItem(ADMIN_KEY, code);
+    $("adminGate").classList.add("hidden");
+    list.innerHTML = rows.length
+      ? '<p class="tiny" style="text-align:start;margin:6px 0">' + rows.length + " بلاغ · الأحدث الأول</p>" + rows.map(repCard).join("")
+      : '<p class="tiny" style="text-align:start">مفيش بلاغات لسه.</p>';
+  } catch (e) {
+    list.classList.add("hidden");
+    $("adminGate").classList.remove("hidden");
+    adminMsg("مش عارفين نوصل دلوقتي. جرّب تاني بعد شوية.");
+  }
+}
+$("btnTrial").onclick = () => adminOpen(true);
+$("adminWrap").onclick = (e) => { if (e.target === $("adminWrap")) adminOpen(false); };
+$("adminLock").onclick = () => {
+  localStorage.removeItem(ADMIN_KEY);
+  $("adminCode").value = "";
+  $("adminList").classList.add("hidden");
+  $("adminGate").classList.remove("hidden");
+  $("adminMsg").classList.add("hidden");
+  adminOpen(false);
+};
+$("adminOpen").onclick = () => {
+  const code = $("adminCode").value.trim();
+  if (!code) { adminMsg("اكتب الكود الأول."); return; }
+  loadReports(code);
+};
+$("adminCode").addEventListener("keydown", (e) => { if (e.key === "Enter") $("adminOpen").click(); });
 
 $("btnSettings").onclick = () => { renderSettingsUI(); openSheet(true); };
 $("setDone").onclick = () => openSheet(false);
