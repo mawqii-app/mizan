@@ -165,6 +165,7 @@
 
       <div class="actions">
         <button class="reset" id="adminLock">اقفل</button>
+        <button class="done" id="adminRefresh">حدّث</button>
         <button class="done" id="adminOpen">افتح</button>
       </div>
     </div>
@@ -1037,8 +1038,15 @@ function adminOpen(open) {
     $("adminCode").value = code;
     $("adminMsg").classList.add("hidden");
     if (code) loadReports(code);
-    else { $("adminList").classList.add("hidden"); $("adminGate").classList.remove("hidden"); }
+    else adminUnlocked(false);
   }
+}
+function adminUnlocked(on) {
+  $("adminGate").classList.toggle("hidden", on);
+  $("adminSub").classList.toggle("hidden", on);
+  $("adminOpen").classList.toggle("hidden", on);
+  $("adminRefresh").classList.toggle("hidden", !on);
+  $("adminList").classList.toggle("hidden", !on);
 }
 function adminMsg(txt) {
   const m = $("adminMsg");
@@ -1076,8 +1084,7 @@ async function loadReports(code) {
     });
     if (r.status === 401) {
       localStorage.removeItem(ADMIN_KEY);
-      list.classList.add("hidden");
-      $("adminGate").classList.remove("hidden");
+      adminUnlocked(false);
       adminMsg("الكود مش مظبوط. جرّب تاني.");
       return;
     }
@@ -1085,13 +1092,12 @@ async function loadReports(code) {
     const d = await r.json();
     const rows = (d && d.reports) || [];
     localStorage.setItem(ADMIN_KEY, code);
-    $("adminGate").classList.add("hidden");
+    adminUnlocked(true);
     list.innerHTML = rows.length
       ? '<p class="tiny" style="text-align:start;margin:6px 0">' + rows.length + " بلاغ · الأحدث الأول</p>" + rows.map(repCard).join("")
       : '<p class="tiny" style="text-align:start">مفيش بلاغات لسه.</p>';
   } catch (e) {
-    list.classList.add("hidden");
-    $("adminGate").classList.remove("hidden");
+    adminUnlocked(false);
     adminMsg("مش عارفين نوصل دلوقتي. جرّب تاني بعد شوية.");
   }
 }
@@ -1100,10 +1106,13 @@ $("adminWrap").onclick = (e) => { if (e.target === $("adminWrap")) adminOpen(fal
 $("adminLock").onclick = () => {
   localStorage.removeItem(ADMIN_KEY);
   $("adminCode").value = "";
-  $("adminList").classList.add("hidden");
-  $("adminGate").classList.remove("hidden");
+  adminUnlocked(false);
   $("adminMsg").classList.add("hidden");
   adminOpen(false);
+};
+$("adminRefresh").onclick = () => {
+  const code = localStorage.getItem(ADMIN_KEY) || $("adminCode").value.trim();
+  if (code) loadReports(code);
 };
 $("adminOpen").onclick = () => {
   const code = $("adminCode").value.trim();
