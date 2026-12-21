@@ -188,6 +188,15 @@
       <p class="tiny" style="text-align:start;margin-top:12px">أسعار من نون وأمازون مصر لحظة التحليل. بتتغير كل يوم — افتح اللينك وشوف السعر الحالي.</p>
     </div>
 
+    <div class="card" id="priceCheckCard">
+      <h2>السعر اللي صاحبه طالبه — يستاهل؟</h2>
+      <div class="row" style="margin-top:8px">
+        <input id="pcPrice" type="number" inputmode="numeric" placeholder="مثال: 2500" style="flex:1;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#0a1024;color:var(--fg);font-size:15px">
+        <button class="primary" id="btnVerdict" style="flex:0 0 auto">قيّم السعر</button>
+      </div>
+      <div id="pcOut" style="margin-top:10px"></div>
+    </div>
+
     <div class="card">
       <h2>قبل ما تدفع — قائمة فحص</h2>
       <div id="rCheck"></div>
@@ -210,6 +219,7 @@
   </footer>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"></script>
 <script>
 const API = "https://pkdsiomjoznclkoudxfh.supabase.co/functions/v1/mizan";
 const DID = (() => {
@@ -244,6 +254,8 @@ let stepTimer = null;
 function showStep(i){
   $("stepText").textContent = STEPS[Math.min(i, STEPS.length - 1)];
 }
+
+function setStep(text){ $("stepText").textContent = text; }
 
 function startLoading(){
   $("loadCard").classList.remove("hidden");
@@ -302,6 +314,8 @@ async function pickFile(input){
 }
 
 function reset(){
+  window.__ocr = null;
+  lastPrices = null;
   currentImage = null;
   currentBarcode = null;
   $("previewCard").classList.add("hidden");
@@ -358,6 +372,9 @@ function render(data){
     if (p.partial_ar) notes.push(`<span class="chip" style="background:#7a4a1f;color:#ffe6cc">نطاق جزئي</span> ${esc(p.partial_ar)}`);
     if (p.unreachable_ar) notes.push(`<span class="chip">متاجر مش متاحة</span> ${esc(p.unreachable_ar)}`);
     if (p.price_sanity_ar) notes.push(`<span class="chip" style="background:#7a1f1f;color:#ffd7d7">سعر أقل من السوق</span> ${esc(p.price_sanity_ar)}`);
+    if (window.__ocr) {
+      notes.unshift(`<span class="chip" style="background:#0f5132;color:#d1f2df">الموديل من الملصق</span> قارئ الملصق طلع <b>${esc(window.__ocr.model)}</b>${window.__ocr.brand ? " · " + esc(window.__ocr.brand) : ""}، فبحثنا بالسعر على طول من غير تحليل صورة.`);
+    }
     $("rLevel").innerHTML = notes.join("<br>");
     $("rMin").textContent = egp(p.low);
     $("rMax").textContent = egp(p.high);
@@ -369,6 +386,9 @@ function render(data){
     }
     $("barFill").style.insetInlineStart = "0";
     $("barFill").style.insetInlineEnd = "0";
+
+    lastPrices = p;
+    renderVerdict(null);
 
     const c = p.cheapest;
     $("rCheapest").innerHTML = c
@@ -456,12 +476,124 @@ async function detectBarcode(file){
   return null;
 }
 
+// ---------- label OCR: read a model number before spending a vision call ----------
+const OCR_BRANDS = ["CASIO","SAMSUNG","APPLE","IPHONE","JBL","XIAOMI","ORAIMO","HUAWEI","HONOR","OPPO","REALME","INFINIX","TECNO","LENOVO","HP","DELL","ASUS","ACER","TOSHIBA","PHILIPS","BRAUN","SEIKO","CITIZEN","ANKER","SONY","CANON","NIKON","GARMIN","KIESLECT","AMAZFIT","LEVON","TORNADO","ELARABY","FRESH"];
+const OCR_CATS = [["watch",/watch|ساعة|ساعات/i],["headphones",/headphone|earphone|earbud|headset/i],["phone",/phone|smartphone|mobile|موبايل/i],["laptop",/laptop|notebook|لابتوب/i],["tablet",/tablet|ipad|تابلت/i],["perfume",/perfume|parfum|عطر/i],["shoes",/shoe|sneaker|جزمة/i],["bag",/backpack|handbag|شنطة/i]];
+
+function ocrModels(text){
+  const t = (text || "").toUpperCase().replace(/[«»"'`|]/g, " ").replace(/\s+/g, " ");
+  const out = [];
+  const re = /\b([A-Z]{1,5})[-\s]?(\d{2,5})([A-Z]{0,4})\b/g;
+  let m;
+  while ((m = re.exec(t))) {
+    const prefix = m[1], digits = m[2], suffix = m[3] || "";
+    if (digits.length < 2) continue;
+    if (/^(19|20)\d{2}$/.test(digits)) continue;
+    if (["MM","CM","ML","GB","TB","MAH","HZ","PCS","BOX"].includes(prefix)) continue;
+    let score = prefix.length >= 2 ? 2 : 0;
+    if (suffix) score += 1;
+    if (digits.length >= 3) score += 1;
+    out.push({ cand: `${prefix}-${digits}${suffix}`, score });
+  }
+  out.sort((a, b) => b.score - a.score);
+  return out.map((x) => x.cand);
+}
+
+async function readLabel(){
+  if (!window.Tesseract || !currentImage) return null;
+  setStep("بنقرا الملصق…");
+  try {
+    const res = await Tesseract.recognize(currentImage, "eng");
+    const text = (res && res.data && res.data.text) || "";
+    const models = ocrModels(text);
+    if (!models.length) return null;
+    const up = text.toUpperCase();
+    return {
+      model: models[0],
+      brand: OCR_BRANDS.find((b) => up.includes(b)) || null,
+      cat: (OCR_CATS.find(([, re]) => re.test(text)) || [""])[0],
+      text,
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+let lastPrices = null;
+
+function renderVerdict(price){
+  const box = $("pcOut");
+  const p = lastPrices;
+  if (!p || !p.low) { box.innerHTML = `<p class="tiny">مفيش نطاق سعري نحسب عليه دلوقتي.</p>`; return; }
+  if (price === null || price === undefined || !isFinite(price) || price <= 0) {
+    box.innerHTML = `<p class="tiny" style="text-align:start">اكتب السعر اللي صاحبه طالبه، وهنقوله يستاهل ولا لأ على النطاق اللي فوق.</p>`;
+    return;
+  }
+  const base = (p.price_sanity && p.price_sanity.median) ? p.price_sanity.median : p.median;
+  const ratio = base ? price / base : null;
+  let label, color, why;
+  if (ratio !== null && ratio < 0.55) {
+    label = "مشبوه"; color = "#7a1f1f";
+    why = "السعر أقل من نص السوق بشكل كبير. ده في نفسه علامة خطر — اسأل البائع عن السبب قبل ما تدفع.";
+  } else if (price > p.high) {
+    label = "غالي"; color = "#7a4a1f";
+    why = "السعر أعلى من النطاق اللي لقيته في السوق المصري. ممكن تكون ماركة أغلى أو بائع بيبيع بالسعر الكامل — بس في بدائل أرخص.";
+  } else {
+    label = "كويس"; color = "#14532d";
+    why = "السعر جوّه نطاق السوق المصري اللي لقيته.";
+  }
+  const diff = base ? Math.round(((price - base) / base) * 100) : null;
+  box.innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <span style="background:${color};color:#fff;font-weight:800;padding:8px 16px;border-radius:999px;font-size:16px">${label}</span>
+      <b style="font-size:18px">${egp(price)} جنيه</b>
+    </div>
+    <p class="tiny" style="text-align:start;margin-top:8px">${why}</p>
+    <div class="kv"><span>النطاق في السوق</span><b>${egp(p.low)} – ${egp(p.high)} جنيه</b></div>
+    <div class="kv"><span>الوسيط اللي بنقارن بيه</span><b>${egp(base)} جنيه</b></div>
+    ${diff !== null ? `<div class="kv"><span>الفرق عن الوسيط</span><b>${diff > 0 ? "+" : ""}${diff}%</b></div>` : ""}
+    <div class="kv"><span>عدد العروض اللي اتبنى عليها</span><b>${egp(p.count)}</b></div>`;
+}
+
+$("btnVerdict").onclick = () => {
+  const v = parseFloat(($("pcPrice").value || "").replace(/[^\d.]/g, ""));
+  renderVerdict(isFinite(v) ? v : null);
+  if (!isFinite(v) || v <= 0) $("pcPrice").focus();
+};
+
 async function analyse(){
   if (!currentImage) return;
   $("shootCard").classList.add("hidden");
   $("previewCard").classList.add("hidden");
   startLoading();
   const path = currentBarcode ? "/barcode" : "/analyze";
+
+  // A readable model number on the label means no vision call at all.
+  if (!currentBarcode) {
+    const ocr = await readLabel();
+    if (ocr && ocr.model) {
+      setStep("لقينا الموديل في الملصق — بندور على السعر…");
+      const q = [ocr.brand, ocr.model].filter(Boolean).join(" ");
+      try {
+        const rr = await fetch(API + "/lookup", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ q, category: ocr.cat || undefined, ocr: true }),
+        });
+        const dd = await rr.json().catch(() => ({}));
+        if (rr.ok && dd && dd.prices && dd.prices.count > 0) {
+          window.__ocr = { model: ocr.model, brand: ocr.brand, query: q, text: (ocr.text || "").slice(0, 140) };
+          stopLoading();
+          render(dd);
+          showRemaining(dd);
+          $("results").classList.remove("hidden");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
+      } catch (e) {}
+      window.__ocr = null;
+    }
+  }
   const payload = currentBarcode ? { code: currentBarcode } : { image: currentImage, device: DID };
   try {
     const r = await fetch(API + path, {
