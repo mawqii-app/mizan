@@ -144,7 +144,7 @@
     </div>
 
     <div class="card" id="priceCard">
-      <h2>نطاق السعر في مصر (جنيه)</h2>
+      <h2>نطاق السعر الغالب في مصر (جنيه)</h2>
       <div class="price">
         <span class="big" id="rMin">—</span>
         <span class="sep">إلى</span>
@@ -152,7 +152,9 @@
         <span class="cur" id="rCount"></span>
       </div>
       <div class="bar"><i id="barFill"></i><u id="barMedian"></u></div>
-      <p class="tiny" style="text-align:start;margin:8px 0 0">الخط الأبيض = الوسيط <b id="rMedian"></b> جنيه.</p>
+      <p class="tiny" style="text-align:start;margin:8px 0 0">الوسيط <b id="rMedian"></b> جنيه · النطاق ده بيغطي نص العروض المطابقة (بين الربع الأول والربع التالت).</p>
+      <div id="rCheapest" style="margin-top:10px"></div>
+      <p class="tiny" style="text-align:start;margin-top:6px" id="rFiltered"></p>
       <div id="rOffers" style="margin-top:8px"></div>
       <p class="tiny" style="text-align:start;margin-top:12px">أسعار من نون وأمازون مصر لحظة التحليل. بتتغير كل يوم — افتح اللينك وشوف السعر الحالي.</p>
     </div>
@@ -294,18 +296,33 @@ function render(data){
     }).join("");
   }
 
-  if (p.min && p.max) {
+  if (p.low && p.high) {
     $("priceCard").classList.remove("hidden");
-    $("rMin").textContent = egp(p.min);
-    $("rMax").textContent = egp(p.max);
-    $("rCount").textContent = p.count ? `من ${p.count} عرض` : "";
+    $("rMin").textContent = egp(p.low);
+    $("rMax").textContent = egp(p.high);
+    $("rCount").textContent = p.count ? `من ${p.count} عرض مطابق` : "";
     $("rMedian").textContent = p.median ? egp(p.median) : "—";
-    if (p.median && p.max > p.min) {
-      const pos = Math.max(0, Math.min(100, ((p.median - p.min) / (p.max - p.min)) * 100));
+    if (p.median && p.high > p.low) {
+      const pos = Math.max(0, Math.min(100, ((p.median - p.low) / (p.high - p.low)) * 100));
       $("barMedian").style.insetInlineStart = pos + "%";
     }
     $("barFill").style.insetInlineStart = "0";
     $("barFill").style.insetInlineEnd = "0";
+
+    const c = p.cheapest;
+    $("rCheapest").innerHTML = c
+      ? `<div style="font-size:13px;color:var(--muted);margin-bottom:4px">أرخص عرض مطابق</div>
+         <a class="offer" href="${esc(c.url)}" target="_blank" rel="noopener">
+           <span class="store">${esc(c.store)}</span>
+           <span class="t">${esc(c.title)}</span>
+           <span class="p">${egp(c.price)}<small>جنيه</small></span>
+         </a>`
+      : "";
+
+    $("rFiltered").textContent = p.total
+      ? `اتفحص ${p.total} عرض، دخل منهم ${p.count} مطابق بعد استبعاد ${p.dropped} (قطع غيار وأكسسوارات أو موديل مختلف).`
+      : "";
+
     $("rOffers").innerHTML = (p.offers || []).map((o) => `
       <a class="offer" href="${esc(o.url)}" target="_blank" rel="noopener">
         <span class="store">${esc(o.store)}</span>
@@ -317,6 +334,8 @@ function render(data){
     $("rMin").textContent = "—";
     $("rMax").textContent = "—";
     $("rCount").textContent = "";
+    $("rCheapest").innerHTML = "";
+    $("rFiltered").textContent = p.total ? `اتفحص ${p.total} عرض ومفيش عرض مطابق للموديل ده.` : "";
     $("rOffers").innerHTML = `<p class="tiny" style="text-align:start">مفيش عروض مطابقة على نون أو أمازون مصر للاستعلام ده. جرّب تصور البراند أو الموديل بوضوح، أو دوّر يدوي: <a href="https://www.noon.com/egypt-en/search/?q=${encodeURIComponent(a.search_query || a.product_type_ar || "")}" target="_blank" rel="noopener">نون</a> · <a href="https://www.amazon.eg/s?k=${encodeURIComponent(a.search_query || a.product_type_ar || "")}" target="_blank" rel="noopener">أمازون</a></p>`;
   }
 
