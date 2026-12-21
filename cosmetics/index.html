@@ -99,6 +99,7 @@
       <input id="lkQ" type="text" placeholder="مثال: شامبو هيد اند شولدرز" style="flex:1;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#0a1024;color:var(--fg);font-size:15px">
       <button class="primary" id="btnLookup" style="flex:0 0 auto">شوف السعر</button>
     </div>
+    <p class="tiny hidden" id="btnHint" style="color:#ffb4b4;margin-top:6px"></p>
     <div class="row" id="lkCatRow" style="margin-top:8px;flex-wrap:wrap;gap:6px">
       <button class="cat" data-cat="haircare">شامبو وعناية بالشعر</button>
       <button class="cat" data-cat="skincare">عناية بالبشرة</button>
@@ -705,23 +706,52 @@ $("btnCam").onclick = () => $("fileCam").click();
 $("btnUp").onclick = () => $("fileUp").click();
 $("fileCam").onchange = (e) => pickFile(e.target);
 $("fileUp").onchange = (e) => pickFile(e.target);
+function setCat(key) {
+  $("lkCat").value = key || "";
+  document.querySelectorAll("button.cat").forEach((x) => x.classList.toggle("on", x.dataset.cat === (key || "")));
+  if (key) $("catHint").classList.add("hidden");
+}
+
 document.querySelectorAll("button.cat").forEach((b) => {
   b.onclick = () => {
-    const cur = $("lkCat").value;
-    const next = cur === b.dataset.cat ? "" : b.dataset.cat;
-    $("lkCat").value = next;
-    document.querySelectorAll("button.cat").forEach((x) => x.classList.toggle("on", x.dataset.cat === next));
-    if (next) $("catHint").classList.add("hidden");
+    setCat($("lkCat").value === b.dataset.cat ? "" : b.dataset.cat);
+    $("btnHint").classList.add("hidden");
   };
 });
+
+// The word the user typed usually names the category. Reading it here means a
+// typed name never dies on a missing tap.
+const CAT_WORDS = [
+  [/شامبو|بلسم|حمام كريم|زيت شعر|shampoo|conditioner/i, "haircare"],
+  [/سيروم|كريم|لوشن|غسول|تونر|ماسك|مرطب|واقي شمس|صن سكرين|بشرة|serum|cream|lotion|cleanser|toner|moistur|sunscreen|spf/i, "skincare"],
+  [/ميك ?أب|مكياج|أحمر شفاه|احمر شفاه|ماسكرا|كحل|ايشادو|أيشادو|بلاشر|كريم أساس|makeup|mascara|lipstick|eyeliner|foundation|blush/i, "makeup"],
+  [/عطر|برفان|برفيوم|بارفان|perfume|parfum|fragrance|eau de/i, "perfume"],
+  [/مزيل عرق|معجون|فرشاة اسنان|صابون|شاور|غسول جسم|deodorant|toothpaste|soap|body ?wash/i, "personalcare"],
+];
+const CAT_LABEL = { haircare: "شامبو وعناية بالشعر", skincare: "عناية بالبشرة", makeup: "مكياج", perfume: "عطر", personalcare: "عناية شخصية" };
+function inferCat(q) {
+  for (const [re, key] of CAT_WORDS) if (re.test(q)) return key;
+  return "";
+}
 
 $("btnLookup").onclick = async () => {
   const q = $("lkQ").value.trim();
   if (q.length < 2) { $("lkQ").focus(); return; }
   if (!$("lkCat").value) {
-    $("catHint").classList.remove("hidden");
-    $("lkCatRow").scrollIntoView({ behavior: "smooth", block: "center" });
-    return;
+    const guess = inferCat(q);
+    if (!guess) {
+      $("catHint").classList.remove("hidden");
+      $("btnHint").textContent = "مش عارف نوع المنتج من الاسم — اختار النوع من اللي تحت الزرار وندوّر على السعر.";
+      $("btnHint").classList.remove("hidden");
+      $("lkCatRow").scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    setCat(guess);
+    $("btnHint").textContent = "فهمنا النوع: " + (CAT_LABEL[guess] || guess) + ". لو مش صح، غيّره من اللي تحت الزرار.";
+    $("btnHint").style.color = "#9aa7c7";
+    $("btnHint").classList.remove("hidden");
+  } else {
+    $("btnHint").classList.add("hidden");
   }
   $("lookupCard").classList.add("hidden");
   $("errCard").classList.add("hidden");
