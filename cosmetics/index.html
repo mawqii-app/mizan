@@ -3,20 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1020">
+<meta name="theme-color" content="#fdf8f3">
 <title>مرايا — صوّر المنتج واعرف سعره في مصر</title>
 <meta name="description" content="مستحضرات التجميل والعناية: اكتب اسم المنتج أو صوّره، واعرف نطاق سعره الحقيقي في مصر من متاجر مصرية، ولو السعر اللي البايع طالبه كويس ولا غالي ولا مشبوه.">
 <style>
   :root{
-    --bg:#0b1020; --bg2:#0f1730; --card:#141c33; --card2:#1a2440;
-    --line:#26314f; --txt:#eef2ff; --muted:#9aa6c4;
-    --acc:#4ade80; --acc2:#22d3ee; --warn:#fbbf24; --bad:#fb7185;
+    /* مرايا: cream and blush, deep rose, muted gold. Text stays a warm near-black
+       so it holds contrast in sunlight. */
+    --bg:#fdf8f3; --bg2:#f7ece3; --card:#ffffff; --card2:#fdf6f1;
+    --line:#ecd9cf; --txt:#3a2b2a; --muted:#8a6f68; --fg:#3a2b2a;
+    --acc:#a83a56; --acc2:#c9666f; --warn:#8a6a1f; --bad:#a02c3c;
+    --gold:#b08a4a;
+    --soft:#f7e9e2; --soft2:#fbf3ee;
     --radius:18px;
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
   body{
-    background:radial-gradient(120% 80% at 50% 0%,#16213f 0%,var(--bg) 55%,#070a15 100%);
+    background:radial-gradient(120% 80% at 50% 0%,#fbeadf 0%,var(--bg) 55%,#f3e2d8 100%);
     color:var(--txt); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,"Helvetica Neue",Arial,sans-serif;
     line-height:1.65; min-height:100vh; padding:0 0 40px; -webkit-text-size-adjust:100%;
   }
@@ -29,22 +33,22 @@
   .shoot{display:flex;flex-direction:column;gap:10px;margin-top:16px}
   button{font-family:inherit;font-size:16px;font-weight:700;border-radius:14px;border:1px solid transparent;padding:16px;cursor:pointer;transition:.15s transform,.15s opacity}
   button:active{transform:scale(.985)}
-  .primary{background:linear-gradient(135deg,var(--acc) 0%,var(--acc2) 100%);color:#04220f;font-size:17px}
-  .ghost{background:#1b2440;color:var(--txt);border-color:var(--line)}
+  .primary{background:linear-gradient(135deg,var(--acc) 0%,var(--acc2) 100%);color:#fff;font-size:17px}
+  .ghost{background:var(--soft);color:var(--txt);border-color:var(--line)}
   .tiny{font-size:12.5px;color:var(--muted);text-align:center;margin:10px 4px 0}
-  .preview{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#0a1024}
-  .preview img{display:block;width:100%;max-height:340px;object-fit:contain;background:#0a1024}
-  .badge{position:absolute;top:10px;inset-inline-start:10px;background:rgba(6,10,22,.78);border:1px solid var(--line);color:var(--txt);font-size:12px;padding:4px 10px;border-radius:999px}
+  .preview{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--soft2)}
+  .preview img{display:block;width:100%;max-height:340px;object-fit:contain;background:var(--soft2)}
+  .badge{position:absolute;top:10px;inset-inline-start:10px;background:rgba(255,252,249,.92);border:1px solid var(--line);color:var(--txt);font-size:12px;padding:4px 10px;border-radius:999px}
   h2{font-size:15px;margin:0 0 10px;color:var(--muted);font-weight:700;letter-spacing:.2px}
-  .kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed #223054}
+  .kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line)}
   .kv:last-child{border-bottom:0}
   .kv b{font-weight:700;text-align:left;direction:ltr;unicode-bidi:plaintext}
   .kv span{color:var(--muted);font-size:14px}
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
-  .chip{font-size:12.5px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:#111a31;color:var(--muted)}
-  .chip.hi{color:#ffd9df;border-color:#5d2534;background:#2a1420}
-  .chip.md{color:#ffe9b8;border-color:#5b4519;background:#241c0e}
-  .sign{padding:10px 0;border-bottom:1px dashed #223054}
+  .chip{font-size:12.5px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--muted)}
+  .chip.hi{color:#8a2f45;border-color:#f0cdd5;background:#fbe8ec}
+  .chip.md{color:#6b4f16;border-color:#e8d3a3;background:#fdf5e3}
+  .sign{padding:10px 0;border-bottom:1px dashed var(--line)}
   .sign:last-child{border-bottom:0}
   .sign .s{font-weight:700}
   .sign .w{color:var(--muted);font-size:13.5px}
@@ -52,43 +56,52 @@
   .price .big{font-size:30px;font-weight:800;letter-spacing:-1px;color:var(--acc)}
   .price .sep{color:var(--muted)}
   .price .cur{font-size:13px;color:var(--muted)}
-  .bar{height:8px;border-radius:999px;background:#16203a;margin:12px 0 4px;position:relative;overflow:hidden}
+  .bar{height:8px;border-radius:999px;background:var(--soft);margin:12px 0 4px;position:relative;overflow:hidden}
   .bar i{position:absolute;inset-block:0;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:999px}
-  .bar u{position:absolute;inset-block:-3px;width:2px;background:#fff;opacity:.7}
-  .offer{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid #1e2842;text-decoration:none;color:inherit}
+  .bar u{position:absolute;inset-block:-3px;width:2px;background:var(--acc);opacity:.85}
+  .offer{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--soft);text-decoration:none;color:inherit}
   .offer:last-child{border-bottom:0}
-  .offer .store{font-size:11.5px;color:var(--muted);background:#101a31;border:1px solid var(--line);padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .offer .store{font-size:11.5px;color:var(--muted);background:var(--soft);border:1px solid var(--line);padding:2px 8px;border-radius:999px;white-space:nowrap}
   .offer .t{flex:1;font-size:13.5px;line-height:1.45;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .offer .p{font-weight:800;white-space:nowrap;font-size:14.5px}
   .offer .p small{display:block;font-weight:600;color:var(--muted);font-size:10.5px;text-align:left}
-  .check{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed #223054;cursor:pointer}
+  .check{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed var(--line);cursor:pointer}
   .check:last-child{border-bottom:0}
-  .check input{appearance:none;width:22px;height:22px;flex:0 0 22px;border-radius:7px;border:2px solid #35406a;background:#0d1529;margin-top:2px;position:relative;cursor:pointer}
+  .check input{appearance:none;width:22px;height:22px;flex:0 0 22px;border-radius:7px;border:2px solid #d9bfb4;background:#fff;margin-top:2px;position:relative;cursor:pointer}
   .check input:checked{background:var(--acc);border-color:var(--acc)}
-  .check input:checked::after{content:"";position:absolute;inset-inline-start:6px;top:2px;width:6px;height:11px;border:solid #04220f;border-width:0 2px 2px 0;transform:rotate(45deg)}
+  .check input:checked::after{content:"";position:absolute;inset-inline-start:6px;top:2px;width:6px;height:11px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
   .check span{font-size:14.5px}
   .check input:checked + span{opacity:.55;text-decoration:line-through}
-  .note{border:1px solid #5b4519;background:#241c0e;color:#ffe9b8;border-radius:14px;padding:12px 14px;font-size:13.5px}
-  .note b{color:#ffd166}
-  .err{border:1px solid #5d2534;background:#2a1420;color:#ffd9df;border-radius:14px;padding:12px 14px;font-size:14px}
+  .note{border:1px solid #e2c98f;background:#fdf5e3;color:#6b4f16;border-radius:14px;padding:12px 14px;font-size:13.5px}
+  .note b{color:#8a6a1f}
+  .err{border:1px solid #ecc0c8;background:#fdeef0;color:#8a2f45;border-radius:14px;padding:12px 14px;font-size:14px}
   .loader{display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 0}
-  .spin{width:34px;height:34px;border-radius:50%;border:3px solid #223054;border-top-color:var(--acc);animation:sp .8s linear infinite}
+  .spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--soft);border-top-color:var(--acc);animation:sp .8s linear infinite}
   @keyframes sp{to{transform:rotate(360deg)}}
   .steps{font-size:13.5px;color:var(--muted);text-align:center;min-height:22px}
-  footer{text-align:center;color:#5c6785;font-size:11.5px;margin-top:22px;line-height:1.7}
+  footer{text-align:center;color:#9b8378;font-size:11.5px;margin-top:22px;line-height:1.7}
   .hidden{display:none!important}
   .row{display:flex;gap:10px}
   .row > *{flex:1}
   a{color:var(--acc2)}
-    button.cat{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#0a1024;color:var(--fg);font-size:14px;font-weight:700}
-    button.cat.on{background:#1f6feb;border-color:#1f6feb;color:#fff}
+    button.cat{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--soft2);color:var(--fg);font-size:14px;font-weight:700}
+    button.cat.on{background:var(--acc);border-color:var(--acc);color:#fff}
+    /* The primary button sits in a flex row beside the input: it keeps its own
+       width, never squeezes the input to nothing, and never spills out of the card. */
+    #btnLookup{flex:0 0 auto;min-width:0;padding:12px 18px;font-size:clamp(14px,4.2vw,16px);
+      white-space:nowrap;border-radius:12px;line-height:1.2}
+    @media (max-width:380px){
+      .row{gap:8px}
+      #btnLookup{padding:12px 14px}
+      .card{padding:14px}
+    }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div class="logo"><span class="dot"></span> ميزان</div>
-    <p class="tag" style="font-weight:800;color:#dbe4ff;font-size:16px;margin-top:2px">مرايا</p>
+    <p class="tag" style="font-weight:800;color:var(--acc);font-size:16px;margin-top:2px">مرايا</p>
     <p class="tag">شامبو، كريم، مكياج، عطر — اعرف سعره الحقيقي في مصر قبل ما تدفع</p>
     <p class="tiny hidden" id="remainLine" style="margin-top:4px"></p>
   </header>
@@ -96,10 +109,10 @@
   <div class="card" id="lookupCard">
     <h2>عندك اسم المنتج؟ اكتبه واعرف السعر على طول</h2>
     <div class="row" style="margin-top:8px">
-      <input id="lkQ" type="text" placeholder="مثال: شامبو هيد اند شولدرز" style="flex:1;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#0a1024;color:var(--fg);font-size:15px">
-      <button class="primary" id="btnLookup" style="flex:0 0 auto">شوف السعر</button>
+      <input id="lkQ" type="text" placeholder="مثال: شامبو هيد اند شولدرز" style="flex:1 1 auto;min-width:0;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--fg);font-size:15px">
+      <button class="primary" id="btnLookup">السعر</button>
     </div>
-    <p class="tiny hidden" id="btnHint" style="color:#ffb4b4;margin-top:6px"></p>
+    <p class="tiny hidden" id="btnHint" style="color:#a02c3c;margin-top:6px"></p>
     <div class="row" id="lkCatRow" style="margin-top:8px;flex-wrap:wrap;gap:6px">
       <button class="cat" data-cat="haircare">شامبو وعناية بالشعر</button>
       <button class="cat" data-cat="skincare">عناية بالبشرة</button>
@@ -107,7 +120,7 @@
       <button class="cat" data-cat="perfume">عطر</button>
       <button class="cat" data-cat="personalcare">عناية شخصية</button>
     </div>
-    <p class="tiny hidden" id="catHint" style="color:#ffb4b4;margin-top:6px">اختار نوع المنتج الأول — من غير النوع الأرقام بتتخلط مع منتجات تانية من نفس البراند.</p>
+    <p class="tiny hidden" id="catHint" style="color:#a02c3c;margin-top:6px">اختار نوع المنتج الأول — من غير النوع الأرقام بتتخلط مع منتجات تانية من نفس البراند.</p>
     <input type="hidden" id="lkCat" value="">
     <p class="tiny">البحث بالاسم مش بياخد من حد التحليل اليومي. لو كتبت البراند بس، هنعرض نطاق البراند كله. الصورة اختيارية — لو معاك المنتج صوّره وهنقرا الملصق.</p>
   </div>
@@ -195,7 +208,7 @@
     <div class="card" id="priceCheckCard">
       <h2>السعر اللي صاحبه طالبه — يستاهل؟</h2>
       <div class="row" style="margin-top:8px">
-        <input id="pcPrice" type="number" inputmode="numeric" placeholder="مثال: 2500" style="flex:1;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#0a1024;color:var(--fg);font-size:15px">
+        <input id="pcPrice" type="number" inputmode="numeric" placeholder="مثال: 2500" style="flex:1 1 auto;min-width:0;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--fg);font-size:15px">
         <button class="primary" id="btnVerdict" style="flex:0 0 auto">قيّم السعر</button>
       </div>
       <div id="pcOut" style="margin-top:10px"></div>
@@ -373,11 +386,11 @@ function render(data){
     if (p.store_note_ar) notes.push(`<span class="chip">فرق كبير بين المتاجر</span> ${esc(p.store_note_ar)}`);
     if (p.seller_note_ar) notes.push(`<span class="chip">بائع إضافي</span> ${esc(p.seller_note_ar)}`);
     if (p.category_note_ar) notes.push(`<span class="chip">نوع واحد</span> ${esc(p.category_note_ar)}`);
-    if (p.partial_ar) notes.push(`<span class="chip" style="background:#7a4a1f;color:#ffe6cc">نطاق جزئي</span> ${esc(p.partial_ar)}`);
+    if (p.partial_ar) notes.push(`<span class="chip" style="background:#fdf0d6;color:#6b4f16">نطاق جزئي</span> ${esc(p.partial_ar)}`);
     if (p.unreachable_ar) notes.push(`<span class="chip">متاجر مش متاحة</span> ${esc(p.unreachable_ar)}`);
-    if (p.price_sanity_ar) notes.push(`<span class="chip" style="background:#7a1f1f;color:#ffd7d7">سعر أقل من السوق</span> ${esc(p.price_sanity_ar)}`);
+    if (p.price_sanity_ar) notes.push(`<span class="chip" style="background:#fbe3e6;color:#8a2f45">سعر أقل من السوق</span> ${esc(p.price_sanity_ar)}`);
     if (window.__ocr) {
-      notes.unshift(`<span class="chip" style="background:#0f5132;color:#d1f2df">الموديل من الملصق</span> قارئ الملصق طلع <b>${esc(window.__ocr.model)}</b>${window.__ocr.brand ? " · " + esc(window.__ocr.brand) : ""}، فبحثنا بالسعر على طول من غير تحليل صورة.`);
+      notes.unshift(`<span class="chip" style="background:#e9f4ec;color:#2f6b45">الموديل من الملصق</span> قارئ الملصق طلع <b>${esc(window.__ocr.model)}</b>${window.__ocr.brand ? " · " + esc(window.__ocr.brand) : ""}، فبحثنا بالسعر على طول من غير تحليل صورة.`);
     }
     $("rLevel").innerHTML = notes.join("<br>");
     $("rMin").textContent = egp(p.low);
