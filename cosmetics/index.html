@@ -113,6 +113,8 @@
     .cats label{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;border:1px solid var(--line);
       background:var(--soft2);border-radius:999px;padding:6px 12px;color:var(--txt)}
     .cats input{accent-color:var(--acc);width:16px;height:16px;margin:0}
+    .ws{display:inline-block;margin-inline-start:6px;font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:999px;
+      background:#fdf5e3;color:#6b4f16;border:1px solid #e8d3a3}
     .sheet .actions{display:flex;gap:8px;margin-top:14px}
     .sheet .actions button{flex:1;padding:13px;border-radius:12px;font-size:15px}
     .reset{background:var(--soft);color:var(--acc);border:1px solid var(--line);font-weight:700}
@@ -260,6 +262,8 @@
       <p class="tiny" style="text-align:start;margin-top:6px" id="rModelRange"></p>
       <div id="rOffers" style="margin-top:8px"></div>
       <p class="tiny" id="rMore" style="text-align:start;margin:6px 0 0"></p>
+      <p class="tiny hidden" id="rWholesaleNote" style="text-align:start;margin:4px 0 0;color:var(--gold)">جملة = سعر تاجر، مش سعر تجزئة. أسعار الجملة مش داخلة في النطاق اللي فوق.</p>
+      <p class="tiny hidden" id="rWholesaleOnly" style="text-align:start;margin:4px 0 0;color:var(--acc);font-weight:700">النتايج دي أسعار جملة بس، مفيش سعر تجزئة في الاستعلام ده — فمفيش نطاق سوقي نعرضه.</p>
       <div id="rDirectory" style="margin-top:14px"></div>
       <p class="tiny" style="text-align:start;margin-top:12px">أسعار من نون وأمازون مصر لحظة التحليل. بتتغير كل يوم — افتح اللينك وشوف السعر الحالي.</p>
     </div>
@@ -577,7 +581,7 @@ function render(data){
       const perUnit = o.bundle_qty > 1 && o.unit_price ? o.unit_price : o.price;
       return `
       <a class="offer" href="${esc(o.url)}" target="_blank" rel="noopener">
-        <span class="store">${esc(o.store)}</span>
+        <span class="store">${esc(o.store)}${o.wholesale ? ' <span class="ws">جملة</span>' : ""}</span>
         <span class="t">${esc(o.title)}<br><small style="color:var(--muted)">${sellerLabel(o)}</small>${bundleLabel(o)}</span>
         <span class="p">${egp(perUnit)}<small>جنيه${o.bundle_qty > 1 && o.unit_price ? " / وحدة" : ""}</small></span>
       </a>`;
@@ -601,7 +605,17 @@ function render(data){
     $("rLevel").innerHTML = p.unavailable
       ? `<span class="chip">محتاج إعادة محاولة</span> ${esc(p.unavailable_ar || "الأسعار مش متاحة دلوقتي، جرّب تاني بعد دقيقة")}`
       : "";
-    $("rOffers").innerHTML = `<p class="tiny" style="text-align:start">مفيش عروض مطابقة على نون أو أمازون مصر للاستعلام ده. جرّب تصور البراند أو الموديل بوضوح، أو دوّر يدوي: <a href="https://www.noon.com/egypt-en/search/?q=${encodeURIComponent(a.search_query || a.product_type_ar || "")}" target="_blank" rel="noopener">نون</a> · <a href="https://www.amazon.eg/s?k=${encodeURIComponent(a.search_query || a.product_type_ar || "")}" target="_blank" rel="noopener">أمازون</a></p>`;
+    $("rOffers").innerHTML = (p.offers && p.offers.length)
+      ? p.offers.map((o) => {
+          const perUnit = o.bundle_qty > 1 && o.unit_price ? o.unit_price : o.price;
+          return `
+      <a class="offer" href="${esc(o.url)}" target="_blank" rel="noopener">
+        <span class="store">${esc(o.store)}${o.wholesale ? ' <span class="ws">جملة</span>' : ""}</span>
+        <span class="t">${esc(o.title)}</span>
+        <span class="p">${egp(perUnit)}<small>جنيه</small></span>
+      </a>`;
+        }).join("")
+      : `<p class="tiny" style="text-align:start">مفيش عروض مطابقة على نون أو أمازون مصر للاستعلام ده. جرّب تصور البراند أو الموديل بوضوح، أو دوّر يدوي: <a href="https://www.noon.com/egypt-en/search/?q=${encodeURIComponent(a.search_query || a.product_type_ar || "")}" target="_blank" rel="noopener">نون</a> · <a href="https://www.amazon.eg/s?k=${encodeURIComponent(a.search_query || a.product_type_ar || "")}" target="_blank" rel="noopener">أمازون</a></p>`;
   }
 
   renderDirectory(p);
@@ -613,6 +627,10 @@ function render(data){
     gsel.value = settings.gov;
     applyGov(lastPrices);
   }
+  const wsNote = $("rWholesaleNote");
+  if (wsNote) wsNote.classList.toggle("hidden", !(p.wholesale_count > 0));
+  const wsOnly = $("rWholesaleOnly");
+  if (wsOnly) wsOnly.classList.toggle("hidden", !p.wholesale_only);
   const more = $("rMore");
   if (more) {
     const shown = (p.offers || []).length;
