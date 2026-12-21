@@ -581,7 +581,7 @@ async function analyse(){
           body: JSON.stringify({ q, category: ocr.cat || undefined, ocr: true }),
         });
         const dd = await rr.json().catch(() => ({}));
-        if (rr.ok && dd && dd.prices && dd.prices.count >= 5) {
+        if (rr.ok && dd && dd.prices && dd.prices.count >= 3) {
           window.__ocr = { model: ocr.model, brand: ocr.brand, query: q, text: (ocr.text || "").slice(0, 140) };
           stopLoading();
           render(dd);
