@@ -355,6 +355,7 @@ function render(data){
     if (p.store_note_ar) notes.push(`<span class="chip">فرق كبير بين المتاجر</span> ${esc(p.store_note_ar)}`);
     if (p.seller_note_ar) notes.push(`<span class="chip">بائع إضافي</span> ${esc(p.seller_note_ar)}`);
     if (p.category_note_ar) notes.push(`<span class="chip">نوع واحد</span> ${esc(p.category_note_ar)}`);
+    if (p.price_sanity_ar) notes.push(`<span class="chip" style="background:#7a1f1f;color:#ffd7d7">سعر أقل من السوق</span> ${esc(p.price_sanity_ar)}`);
     $("rLevel").innerHTML = notes.join("<br>");
     $("rMin").textContent = egp(p.low);
     $("rMax").textContent = egp(p.high);
