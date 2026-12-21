@@ -113,6 +113,11 @@
     .cats label{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;border:1px solid var(--line);
       background:var(--soft2);border-radius:999px;padding:6px 12px;color:var(--txt)}
     .cats input{accent-color:var(--acc);width:16px;height:16px;margin:0}
+    .rep{font-size:13px;font-weight:700;color:var(--acc);background:var(--soft2);border:1px solid var(--line);
+      border-radius:10px;padding:8px 14px;width:100%}
+    .chipbtn{font-size:13.5px;font-weight:700;padding:8px 14px;border-radius:999px;border:1px solid var(--line);
+      background:var(--soft2);color:var(--txt)}
+    .chipbtn.on{background:var(--acc);border-color:var(--acc);color:#fff}
     .ws{display:inline-block;margin-inline-start:6px;font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:999px;
       background:#fdf5e3;color:#6b4f16;border:1px solid #e8d3a3}
     .sheet .actions{display:flex;gap:8px;margin-top:14px}
@@ -131,9 +136,29 @@
   <header>
     <button class="gear" id="btnSettings" aria-label="الإعدادات" title="الإعدادات">⚙</button>
     <div class="logo"><span class="dot"></span> مرايا</div>
+    <p class="tiny" style="margin:2px 0 0;color:var(--gold);font-weight:700">نسخة تجريبية</p>
     <p class="tag">شامبو، كريم، مكياج، عطر — اعرف سعره الحقيقي في مصر قبل ما تدفع</p>
     <p class="tiny hidden" id="remainLine" style="margin-top:4px"></p>
   </header>
+
+  <div class="sheetWrap" id="reportWrap">
+    <div class="sheet" role="dialog" aria-label="بلّغ عن غلط">
+      <h3>فيه غلط؟</h3>
+      <p class="sub">اختار السبب، وزوّد سطر لو حبيت. بناخد بيانات النتيجة اللي قدامك معانا، مش بنطلب منك حاجة عنك.</p>
+      <div class="cats" id="repReasons">
+        <button class="chipbtn" data-reason="السعر غلط">السعر غلط</button>
+        <button class="chipbtn" data-reason="المنتج مش هو">المنتج مش هو</button>
+        <button class="chipbtn" data-reason="المحل مش بيرد">المحل مش بيرد</button>
+        <button class="chipbtn" data-reason="حاجة تانية">حاجة تانية</button>
+      </div>
+      <textarea id="repNote" rows="3" placeholder="لو حبيت توضح أكتر (اختياري)" style="width:100%;margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--fg);font:inherit;font-size:14px"></textarea>
+      <p class="tiny hidden" id="repMsg" style="text-align:start;margin:8px 0 0"></p>
+      <div class="actions">
+        <button class="reset" id="repClose">إلغاء</button>
+        <button class="done" id="repSend">ابعت</button>
+      </div>
+    </div>
+  </div>
 
   <div class="sheetWrap" id="sheetWrap">
     <div class="sheet" role="dialog" aria-label="الإعدادات">
@@ -265,6 +290,7 @@
       <p class="tiny hidden" id="rWholesaleNote" style="text-align:start;margin:4px 0 0;color:var(--gold)">جملة = سعر تاجر، مش سعر تجزئة. أسعار الجملة مش داخلة في النطاق اللي فوق.</p>
       <p class="tiny hidden" id="rWholesaleOnly" style="text-align:start;margin:4px 0 0;color:var(--acc);font-weight:700">النتايج دي أسعار جملة بس، مفيش سعر تجزئة في الاستعلام ده — فمفيش نطاق سوقي نعرضه.</p>
       <div id="rDirectory" style="margin-top:14px"></div>
+      <button class="rep" id="btnReportCard" style="margin-top:12px">فيه غلط؟ قولنا</button>
       <p class="tiny" style="text-align:start;margin-top:12px">أسعار من نون وأمازون مصر لحظة التحليل. بتتغير كل يوم — افتح اللينك وشوف السعر الحالي.</p>
     </div>
 
@@ -294,6 +320,7 @@
   </div>
 
   <footer>
+    <button class="rep" id="btnReportFoot" style="margin-bottom:8px">فيه غلط؟</button>
     مرايا · مستحضرات التجميل والعناية · أسعار من متاجر مصرية<br>
     <span id="metaLine"></span>
   </footer>
@@ -907,6 +934,68 @@ async function analyse(){
     fail("مش قادر أوصل للسيرفر. اتأكد من النت وجرّب تاني.");
   }
 }
+
+// ---- report ---------------------------------------------------------------
+let repReason = "";
+function openReport(open) {
+  const w = $("reportWrap");
+  if (!w) return;
+  w.classList.toggle("open", open);
+  document.body.style.overflow = open ? "hidden" : "";
+  if (open) $("repMsg").classList.add("hidden");
+}
+document.querySelectorAll("#repReasons .chipbtn").forEach((b) => {
+  b.onclick = () => {
+    repReason = b.dataset.reason;
+    document.querySelectorAll("#repReasons .chipbtn").forEach((x) => x.classList.toggle("on", x === b));
+  };
+});
+$("btnReportCard").onclick = () => openReport(true);
+$("btnReportFoot").onclick = () => openReport(true);
+$("repClose").onclick = () => openReport(false);
+$("reportWrap").onclick = (e) => { if (e.target === $("reportWrap")) openReport(false); };
+$("repSend").onclick = async () => {
+  const msg = $("repMsg");
+  if (!repReason) {
+    msg.textContent = "اختار السبب الأول.";
+    msg.style.color = "#a02c3c";
+    msg.classList.remove("hidden");
+    return;
+  }
+  const d = lastData || {};
+  const a = d.analysis || {};
+  const pr = d.prices || {};
+  const g = $("govSel");
+  const body = {
+    reason: repReason,
+    note: $("repNote").value.trim(),
+    query: a.search_query || $("lkQ").value.trim(),
+    product: [a.brand_guess, a.product_type_ar].filter(Boolean).join(" · "),
+    price: (pr.cheapest && pr.cheapest.price) || pr.median || null,
+    store: (pr.cheapest && pr.cheapest.store) || pr.main_store || null,
+    gov: g ? g.value : "",
+    page: "cosmetics",
+  };
+  $("repSend").disabled = true;
+  try {
+    const r = await fetch(API + "/report", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const ok = r.ok && (await r.json()).ok;
+    if (!ok) throw new Error("bad");
+    msg.textContent = "وصل، شكرًا. بنراجع البلاغ.";
+    msg.style.color = "var(--acc)";
+    msg.classList.remove("hidden");
+    repReason = "";
+    $("repNote").value = "";
+    document.querySelectorAll("#repReasons .chipbtn").forEach((x) => x.classList.remove("on"));
+    setTimeout(() => openReport(false), 1600);
+  } catch (e) {
+    msg.textContent = "مش عارفين نبعت دلوقتي. جرّب تاني بعد شوية.";
+    msg.style.color = "#a02c3c";
+    msg.classList.remove("hidden");
+  } finally {
+    $("repSend").disabled = false;
+  }
+};
 
 $("btnSettings").onclick = () => { renderSettingsUI(); openSheet(true); };
 $("setDone").onclick = () => openSheet(false);
