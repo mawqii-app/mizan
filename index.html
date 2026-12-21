@@ -88,6 +88,7 @@
     <div class="logo"><span class="dot"></span> ميزان</div>
     <p class="tag" style="font-weight:800;color:#dbe4ff;font-size:16px;margin-top:2px">ميزان الشارع</p>
     <p class="tag">صوّر المنتج — واعرف سعره في مصر وعلامات الشبهة قبل ما تدفع</p>
+    <p class="tiny hidden" id="remainLine" style="margin-top:4px"></p>
   </header>
 
   <div class="card" id="lookupCard">
@@ -210,6 +211,23 @@
 
 <script>
 const API = "https://pkdsiomjoznclkoudxfh.supabase.co/functions/v1/mizan";
+const DID = (() => {
+  try {
+    let v = localStorage.getItem("mizan_did");
+    if (!v) {
+      v = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2));
+      localStorage.setItem("mizan_did", v);
+    }
+    return v;
+  } catch (e) { return "anon"; }
+})();
+function showRemaining(data) {
+  const m = data && data.meta;
+  const el = document.getElementById("remainLine");
+  if (!el || !m || typeof m.remaining !== "number") return;
+  el.textContent = `فاضل النهارده ${m.remaining} تحليل من ${m.limit}`;
+  el.classList.remove("hidden");
+}
 const $ = (id) => document.getElementById(id);
 let currentImage = null;
 let currentBarcode = null;
@@ -421,7 +439,7 @@ async function analyse(){
   $("previewCard").classList.add("hidden");
   startLoading();
   const path = currentBarcode ? "/barcode" : "/analyze";
-  const payload = currentBarcode ? { code: currentBarcode } : { image: currentImage };
+  const payload = currentBarcode ? { code: currentBarcode } : { image: currentImage, device: DID };
   try {
     const r = await fetch(API + path, {
       method: "POST",
@@ -429,12 +447,21 @@ async function analyse(){
       body: JSON.stringify(payload)
     });
     const data = await r.json().catch(() => ({}));
+    if (data && data.exhausted) {
+      stopLoading();
+      $("shootCard").classList.remove("hidden");
+      $("previewCard").classList.remove("hidden");
+      fail(data.message_ar || "خلصت حصة النهارده، ترجع بكرة الساعة 12 بالليل");
+      $("btnRetry").classList.add("hidden");
+      return;
+    }
     if (!r.ok || data.error) {
       fail(data.error || "حصلت مشكلة في التحليل. جرّب تاني.");
       return;
     }
     stopLoading();
     render(data);
+    showRemaining(data);
     $("results").classList.remove("hidden");
     window.scrollTo({ top: 0, behavior: "smooth" });
   } catch (e) {
