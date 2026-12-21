@@ -248,7 +248,7 @@
         <span class="cur" id="rCount"></span>
       </div>
       <div class="bar"><i id="barFill"></i><u id="barMedian"></u></div>
-      <p class="tiny" style="text-align:start;margin:8px 0 0">الوسيط <b id="rMedian"></b> جنيه · النطاق ده بيغطي نص العروض المطابقة (بين الربع الأول والربع التالت).</p>
+      <p class="tiny" id="rMedianLine" style="text-align:start;margin:8px 0 0">الوسيط <b id="rMedian"></b> جنيه · النطاق ده بيغطي نص العروض المطابقة (بين الربع الأول والربع التالت).</p>
       <div id="rCheapest" style="margin-top:10px"></div>
       <div id="rStores" style="margin-top:8px"></div>
       <div class="kv" style="margin-top:10px;align-items:center;gap:8px">
@@ -520,6 +520,8 @@ function render(data){
     $("rMax").textContent = egp(p.high);
     $("rCount").textContent = p.count ? `من ${p.count} عرض مطابق${p.main_store ? " · " + p.main_store : ""}` : "";
     $("rMedian").textContent = p.median ? egp(p.median) : "—";
+    const mlShow = $("rMedianLine");
+    if (mlShow) mlShow.classList.toggle("hidden", !p.median);
     if (p.median && p.high > p.low) {
       const pos = Math.max(0, Math.min(100, ((p.median - p.low) / (p.high - p.low)) * 100));
       $("barMedian").style.insetInlineStart = pos + "%";
@@ -591,6 +593,8 @@ function render(data){
     $("rMin").textContent = "—";
     $("rMax").textContent = "—";
     $("rMedian").textContent = "—";
+    const ml = $("rMedianLine");
+    if (ml) ml.classList.add("hidden");
     $("rCount").textContent = "";
     $("rCheapest").innerHTML = "";
     const stores = p.by_store || [];
