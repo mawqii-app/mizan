@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fdf8f3">
+<link rel="manifest" href="/mizan/cosmetics/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/mizan/cosmetics/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مرايا">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>مرايا — صوّر المنتج واعرف سعره في مصر</title>
 <meta name="description" content="مستحضرات التجميل والعناية: اكتب اسم المنتج أو صوّره، واعرف نطاق سعره الحقيقي في مصر من متاجر مصرية، ولو السعر اللي البايع طالبه كويس ولا غالي ولا مشبوه.">
 <style>
@@ -350,6 +355,7 @@
   </div>
 
   <footer>
+    <button id="btnInstall" hidden style="margin-top:10px;font:inherit;font-size:13px;font-weight:700;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--soft2);color:var(--acc)">ثبّت التطبيق</button>
     <button class="rep" id="btnReportFoot" style="margin-bottom:8px">فيه غلط؟</button>
     مرايا · مستحضرات التجميل والعناية · أسعار من متاجر مصرية<br>
     <span id="metaLine"></span>
@@ -1208,6 +1214,28 @@ $("btnGo").onclick = analyse;
 $("btnReset").onclick = reset;
 $("btnRetry").onclick = analyse;
 $("btnAgain").onclick = reset;
+
+// Install: only offered when this browser says this app can be installed.
+let installEvent = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installEvent = e;
+  const b = document.getElementById("btnInstall");
+  if (b) b.hidden = false;
+});
+const installBtn = document.getElementById("btnInstall");
+if (installBtn) installBtn.onclick = async () => {
+  if (!installEvent) return;
+  installEvent.prompt();
+  try { await installEvent.userChoice; } catch (e) {}
+  installEvent = null;
+  installBtn.hidden = true;
+};
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/mizan/cosmetics/sw.js", { scope: "/mizan/cosmetics/" }).catch(() => {});
+  });
+}
 </script>
 </body>
 </html>
