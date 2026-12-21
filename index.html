@@ -425,12 +425,26 @@ function render(data){
       const rate = typeof o.seller_rating === "number" ? ` · تقييم ${o.seller_rating}${o.seller_ratings ? ` (${o.seller_ratings})` : ""}` : "";
       return `${name} · ${kind}${rate}`;
     };
-    $("rOffers").innerHTML = (p.offers || []).map((o) => `
+    const bundleLabel = (o) => {
+      const bits = [];
+      if (o.bundle_qty > 1 && o.unit_price) {
+        bits.push(`عرض ${o.bundle_qty} بسعر واحد: العلبة ${egp(o.price)} جنيه، يعني ${egp(o.unit_price)} جنيه للوحدة`);
+      }
+      if (o.was_price && o.was_price > o.price) {
+        const pct = Math.round((1 - o.price / o.was_price) * 100);
+        bits.push(`كان ${egp(o.was_price)} (خصم ${pct}%)`);
+      }
+      return bits.length ? `<br><small style="color:var(--good)">${bits.join(" · ")}</small>` : "";
+    };
+    $("rOffers").innerHTML = (p.offers || []).map((o) => {
+      const perUnit = o.bundle_qty > 1 && o.unit_price ? o.unit_price : o.price;
+      return `
       <a class="offer" href="${esc(o.url)}" target="_blank" rel="noopener">
         <span class="store">${esc(o.store)}</span>
-        <span class="t">${esc(o.title)}<br><small style="color:var(--muted)">${sellerLabel(o)}</small></span>
-        <span class="p">${egp(o.price)}<small>جنيه</small></span>
-      </a>`).join("");
+        <span class="t">${esc(o.title)}<br><small style="color:var(--muted)">${sellerLabel(o)}</small>${bundleLabel(o)}</span>
+        <span class="p">${egp(perUnit)}<small>جنيه${o.bundle_qty > 1 && o.unit_price ? " / وحدة" : ""}</small></span>
+      </a>`;
+    }).join("");
   } else {
     $("priceCard").classList.remove("hidden");
     $("rMin").textContent = "—";
