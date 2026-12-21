@@ -230,14 +230,14 @@ async function compress(file){
     im.onerror = rej;
     im.src = dataUrl;
   });
-  const max = 1100;
+  const max = 768;
   const scale = Math.min(1, max / Math.max(img.width, img.height));
   const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
   const c = document.createElement("canvas");
   c.width = w; c.height = h;
   const ctx = c.getContext("2d");
   ctx.drawImage(img, 0, 0, w, h);
-  return c.toDataURL("image/jpeg", 0.82);
+  return c.toDataURL("image/jpeg", 0.72);
 }
 
 async function pickFile(input){
