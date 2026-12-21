@@ -90,6 +90,33 @@
        width, never squeezes the input to nothing, and never spills out of the card. */
     #btnLookup{flex:0 0 auto;min-width:0;padding:12px 18px;font-size:clamp(14px,4.2vw,16px);
       white-space:nowrap;border-radius:12px;line-height:1.2}
+    /* settings */
+    .gear{position:absolute;inset-inline-end:14px;top:18px;width:40px;height:40px;border-radius:50%;
+      border:1px solid var(--line);background:var(--soft2);color:var(--acc);font-size:19px;line-height:1;
+      display:flex;align-items:center;justify-content:center;padding:0}
+    header{position:relative}
+    .sheetWrap{position:fixed;inset:0;background:rgba(58,43,42,.34);display:none;z-index:40}
+    .sheetWrap.open{display:block}
+    .sheet{position:absolute;inset-inline:0;bottom:0;max-height:86vh;overflow:auto;background:var(--card);
+      border-radius:22px 22px 0 0;border-top:1px solid var(--line);padding:16px 16px 26px;
+      box-shadow:0 -12px 40px rgba(58,43,42,.18)}
+    .sheet h3{margin:0 0 4px;font-size:17px;color:var(--txt)}
+    .sheet .sub{color:var(--muted);font-size:12.5px;margin:0 0 12px}
+    .srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px dashed var(--line)}
+    .srow:last-of-type{border-bottom:0}
+    .srow > span{font-size:14.5px}
+    .srow select{font:inherit;font-size:14px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--soft2);color:var(--txt);max-width:52%}
+    .seg{display:flex;gap:6px}
+    .seg button{font-size:13px;font-weight:700;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft2);color:var(--muted)}
+    .seg button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+    .cats{display:flex;flex-wrap:wrap;gap:8px;padding:6px 0 2px}
+    .cats label{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;border:1px solid var(--line);
+      background:var(--soft2);border-radius:999px;padding:6px 12px;color:var(--txt)}
+    .cats input{accent-color:var(--acc);width:16px;height:16px;margin:0}
+    .sheet .actions{display:flex;gap:8px;margin-top:14px}
+    .sheet .actions button{flex:1;padding:13px;border-radius:12px;font-size:15px}
+    .reset{background:var(--soft);color:var(--acc);border:1px solid var(--line);font-weight:700}
+    .done{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-weight:800;border:0}
     @media (max-width:380px){
       .row{gap:8px}
       #btnLookup{padding:12px 14px}
@@ -100,10 +127,42 @@
 <body>
 <div class="wrap">
   <header>
+    <button class="gear" id="btnSettings" aria-label="الإعدادات" title="الإعدادات">⚙</button>
     <div class="logo"><span class="dot"></span> مرايا</div>
     <p class="tag">شامبو، كريم، مكياج، عطر — اعرف سعره الحقيقي في مصر قبل ما تدفع</p>
     <p class="tiny hidden" id="remainLine" style="margin-top:4px"></p>
   </header>
+
+  <div class="sheetWrap" id="sheetWrap">
+    <div class="sheet" role="dialog" aria-label="الإعدادات">
+      <h3>الإعدادات</h3>
+      <p class="sub">كل حاجة هنا بتتغير في النتايج على طول وبتتحفظ على الجهاز.</p>
+
+      <div class="srow"><span>المحافظة الافتراضية</span>
+        <select id="setGov"><option value="">كل المحافظات</option></select>
+      </div>
+
+      <div class="srow" style="display:block"><span>الأقسام الظاهرة</span>
+        <div class="cats" id="setCats"></div>
+      </div>
+
+      <div class="srow"><span>ترتيب العروض</span>
+        <div class="seg" id="setSort">
+          <button data-sort="cheap">الأرخص</button>
+          <button data-sort="offers">أكتر عروض</button>
+        </div>
+      </div>
+
+      <div class="srow"><span>عدد العروض المعروضة</span>
+        <select id="setPer"><option value="10">10</option><option value="20">20</option><option value="50">50</option></select>
+      </div>
+
+      <div class="actions">
+        <button class="reset" id="setReset">استعادة الافتراضي</button>
+        <button class="done" id="setDone">تم</button>
+      </div>
+    </div>
+  </div>
 
   <div class="card" id="lookupCard">
     <h2>عندك اسم المنتج؟ اكتبه واعرف السعر على طول</h2>
@@ -200,6 +259,7 @@
       <p class="tiny" style="text-align:start;margin-top:6px" id="rFiltered"></p>
       <p class="tiny" style="text-align:start;margin-top:6px" id="rModelRange"></p>
       <div id="rOffers" style="margin-top:8px"></div>
+      <p class="tiny" id="rMore" style="text-align:start;margin:6px 0 0"></p>
       <div id="rDirectory" style="margin-top:14px"></div>
       <p class="tiny" style="text-align:start;margin-top:12px">أسعار من نون وأمازون مصر لحظة التحليل. بتتغير كل يوم — افتح اللينك وشوف السعر الحالي.</p>
     </div>
@@ -235,7 +295,9 @@
   </footer>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js">renderSettingsUI();
+applySettingsEverywhere();
+</script>
 <script>
 const API = "https://pkdsiomjoznclkoudxfh.supabase.co/functions/v1/mizan";
 const DID = (() => {
@@ -345,9 +407,67 @@ function esc(s){
 }
 const egp = (n) => new Intl.NumberFormat("en-EG").format(Math.round(n));
 
+const GOVS = ["القاهرة","الجيزة","الإسكندرية","القليوبية","الشرقية","الدقهلية","الغربية","المنوفية","البحيرة","كفر الشيخ","دمياط","بورسعيد","الإسماعيلية","السويس","شمال سيناء","جنوب سيناء","الفيوم","بني سويف","المنيا","أسيوط","سوهاج","قنا","الأقصر","أسوان","البحر الأحمر","الوادي الجديد","مطروح"];
+
+function fillGovs() {
+  const sel = $("govSel");
+  if (!sel || sel.options.length > 1) return;
+  for (const g of GOVS) {
+    const o = document.createElement("option");
+    o.value = g;
+    o.textContent = g;
+    sel.appendChild(o);
+  }
+  sel.onchange = () => applyGov(lastPrices);
+}
+
+// A store that ships nationwide serves every governorate; a local shop serves
+// its own only. The headline range above stays nationwide either way, so the
+// filter can never make the number look like it covers less than it does.
+function applyGov(p) {
+  lastPrices = p;
+  if (!p) return;
+  fillGovs();
+  const sel = $("govSel");
+  const gov = sel ? sel.value : "";
+  const govOf = new Map();
+  for (const st of (p.by_store || [])) govOf.set(st.store, st.gov || "كل مصر");
+  const visible = (store) => {
+    const g = govOf.get(store) || "كل مصر";
+    if (!gov) return true;
+    return g === "كل مصر" || g === gov;
+  };
+  const rows = document.querySelectorAll("#rStores .kv, #rOffers .offer");
+  for (const el of rows) {
+    if (!el.dataset.store) {
+      const sp = el.querySelector(".store") || el.querySelector("span");
+      el.dataset.store = sp ? sp.textContent.trim() : "";
+    }
+    el.style.display = visible(el.dataset.store) ? "" : "none";
+  }
+  const note = $("rGovNote");
+  if (note) {
+    note.textContent = !gov
+      ? "اختار محافظتك تشوف المتاجر اللي بتوصّلها بس. النطاق فوق لكل مصر."
+      : "المتاجر اللي بتوصّل " + gov + "، ومعاها المتاجر اللي بتوصّل كل مصر. النطاق فوق لكل مصر.";
+  }
+}
+
+function renderDirectory(p) {
+  const box = $("rDirectory");
+  if (!box) return;
+  const rows = p.directory || [];
+  if (!rows.length) { box.innerHTML = ""; return; }
+  box.innerHTML =
+    `<div style="font-size:13px;color:var(--muted);margin-bottom:6px">${esc(p.directory_ar || "دليل صيدليات")}</div>` +
+    rows.map((d) => `<div class="kv"><span>${esc(d.name)} <span style="color:var(--muted);font-weight:600">· ${esc(d.area)}</span></span><a href="tel:${esc(d.phone)}" style="font-weight:700">${esc(d.phone)}</a></div>`).join("") +
+    `<div class="tiny" style="margin-top:6px">دول صيدليات محلية من غير أسعار أونلاين — الأرقام من مواقعهم. اتصل تسأل عن التوفر والسعر.</div>`;
+}
+
 function render(data){
+  lastData = data;
   const a = data.analysis || {};
-  const p = data.prices || {};
+  const p = applySettingsToPrices(data.prices || {});
   $("rType").textContent = a.product_type_ar || "—";
   $("rBrand").textContent = a.brand_guess || "مش واضح";
   $("rModel").textContent = a.model_pinned
@@ -419,62 +539,6 @@ function render(data){
 
     const spec = p.specialist_stores || [];
     const specHtml = spec.map((st) => `<div class="kv" style="margin-top:6px"><span>${esc(st.store)} <span class="chip" style="font-size:11px">متجر متخصص — سعر أعلى</span></span><b>${egp(st.low)} – ${egp(st.high)} <span style="color:var(--muted);font-weight:600">(${st.count})</span></b></div>`).join("");
-  const GOVS = ["القاهرة","الجيزة","الإسكندرية","القليوبية","الشرقية","الدقهلية","الغربية","المنوفية","البحيرة","كفر الشيخ","دمياط","بورسعيد","الإسماعيلية","السويس","شمال سيناء","جنوب سيناء","الفيوم","بني سويف","المنيا","أسيوط","سوهاج","قنا","الأقصر","أسوان","البحر الأحمر","الوادي الجديد","مطروح"];
-
-  function fillGovs() {
-    const sel = $("govSel");
-    if (!sel || sel.options.length > 1) return;
-    for (const g of GOVS) {
-      const o = document.createElement("option");
-      o.value = g;
-      o.textContent = g;
-      sel.appendChild(o);
-    }
-    sel.onchange = () => applyGov(lastPrices);
-  }
-
-  // A store that ships nationwide serves every governorate; a local shop serves
-  // its own only. The headline range above stays nationwide either way, so the
-  // filter can never make the number look like it covers less than it does.
-  function applyGov(p) {
-    lastPrices = p;
-    fillGovs();
-    const sel = $("govSel");
-    const gov = sel ? sel.value : "";
-    const govOf = new Map();
-    for (const st of (p.by_store || [])) govOf.set(st.store, st.gov || "كل مصر");
-    const visible = (store) => {
-      const g = govOf.get(store) || "كل مصر";
-      if (!gov) return true;
-      return g === "كل مصر" || g === gov;
-    };
-    const rows = document.querySelectorAll("#rStores .kv, #rOffers .offer");
-    for (const el of rows) {
-      if (!el.dataset.store) {
-        const sp = el.querySelector(".store") || el.querySelector("span");
-        el.dataset.store = sp ? sp.textContent.trim() : "";
-      }
-      el.style.display = visible(el.dataset.store) ? "" : "none";
-    }
-    const note = $("rGovNote");
-    if (note) {
-      note.textContent = !gov
-        ? "اختار محافظتك تشوف المتاجر اللي بتوصّلها بس. النطاق فوق لكل مصر."
-        : "المتاجر اللي بتوصّل " + gov + "، ومعاها المتاجر اللي بتوصّل كل مصر. النطاق فوق لكل مصر.";
-    }
-  }
-
-  function renderDirectory(p) {
-    const box = $("rDirectory");
-    if (!box) return;
-    const rows = p.directory || [];
-    if (!rows.length) { box.innerHTML = ""; return; }
-    box.innerHTML =
-      `<div style="font-size:13px;color:var(--muted);margin-bottom:6px">${esc(p.directory_ar || "دليل صيدليات")}</div>` +
-      rows.map((d) => `<div class="kv"><span>${esc(d.name)} <span style="color:var(--muted);font-weight:600">· ${esc(d.area)}</span></span><a href="tel:${esc(d.phone)}" style="font-weight:700">${esc(d.phone)}</a></div>`).join("") +
-      `<div class="tiny" style="margin-top:6px">دول صيدليات محلية من غير أسعار أونلاين — الأرقام من مواقعهم. اتصل تسأل عن التوفر والسعر.</div>`;
-  }
-
     const stores = p.by_store || [];
     $("rStores").innerHTML = stores.length > 1
       ? stores.map((st) => `<div class="kv"><span>${esc(st.store)}</span><b>${egp(st.low)} – ${egp(st.high)} <span style="color:var(--muted);font-weight:600">(${st.count}${typeof st.first_party === "number" ? ` · ${st.first_party} من المتجر` : ""})</span></b></div>`).join("")
@@ -542,6 +606,19 @@ function render(data){
 
   renderDirectory(p);
   applyGov(p);
+  // The saved default governorate applies to a fresh card unless the user has
+  // already picked one on this screen.
+  const gsel = $("govSel");
+  if (settings.gov && gsel && gsel.options.length > 1 && !gsel.value) {
+    gsel.value = settings.gov;
+    applyGov(lastPrices);
+  }
+  const more = $("rMore");
+  if (more) {
+    const shown = (p.offers || []).length;
+    const all = typeof p.offersTotal === "number" ? p.offersTotal : shown;
+    more.textContent = all > shown ? `بتشوف أول ${shown} عرض من ${all}. غيّر العدد من الإعدادات ⚙` : "";
+  }
 
   $("rCheck").innerHTML = (data.checklist || []).map((c, i) => `
     <label class="check"><input type="checkbox" id="c${i}"><span>${esc(c)}</span></label>`).join("");
@@ -610,6 +687,100 @@ async function readLabel(){
 }
 
 let lastPrices = null;
+let lastData = null;
+
+// ---- settings (persisted on this device) ---------------------------------
+const SET_KEY = "maraya_settings_v1";
+const SET_DEFAULTS = { gov: "", cats: ["haircare", "skincare", "makeup", "perfume", "personalcare"], sort: "cheap", per: 20 };
+const SET_CAT_LABEL = { haircare: "شامبو وعناية بالشعر", skincare: "عناية بالبشرة", makeup: "مكياج", perfume: "عطر", personalcare: "عناية شخصية" };
+function loadSettings() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SET_KEY) || "null");
+    if (!raw || typeof raw !== "object") return { ...SET_DEFAULTS, cats: SET_DEFAULTS.cats.slice() };
+    return {
+      gov: typeof raw.gov === "string" ? raw.gov : SET_DEFAULTS.gov,
+      cats: Array.isArray(raw.cats) && raw.cats.length ? raw.cats.filter((c) => SET_CAT_LABEL[c]) : SET_DEFAULTS.cats.slice(),
+      sort: raw.sort === "offers" ? "offers" : "cheap",
+      per: [10, 20, 50].includes(Number(raw.per)) ? Number(raw.per) : SET_DEFAULTS.per,
+    };
+  } catch (e) {
+    return { ...SET_DEFAULTS, cats: SET_DEFAULTS.cats.slice() };
+  }
+}
+let settings = loadSettings();
+function saveSettings() {
+  try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (e) {}
+}
+
+// Applied at render time, so every control changes what is actually on screen.
+function applySettingsToPrices(p) {
+  const src = (p && p.offers) || [];
+  const offers = src.slice();
+  if (settings.sort === "cheap") {
+    offers.sort((a, b) => (a.unit_price || a.price) - (b.unit_price || b.price));
+  } else {
+    const counts = new Map();
+    for (const o of offers) counts.set(o.store, (counts.get(o.store) || 0) + 1);
+    offers.sort((a, b) => (counts.get(b.store) - counts.get(a.store)) || ((a.unit_price || a.price) - (b.unit_price || b.price)));
+  }
+  return { ...p, offers: offers.slice(0, settings.per), offersTotal: offers.length };
+}
+
+function renderSettingsUI() {
+  const g = $("setGov");
+  if (g && g.options.length === 1) {
+    for (const gov of GOVS) {
+      const o = document.createElement("option");
+      o.value = gov; o.textContent = gov; g.appendChild(o);
+    }
+  }
+  if (g) g.value = settings.gov || "";
+  const cats = $("setCats");
+  if (cats) {
+    cats.innerHTML = Object.keys(SET_CAT_LABEL).map((k) =>
+      `<label><input type="checkbox" data-cat="${k}" ${settings.cats.includes(k) ? "checked" : ""}> ${esc(SET_CAT_LABEL[k])}</label>`).join("");
+    cats.querySelectorAll("input").forEach((cb) => {
+      cb.onchange = () => {
+        const on = [...cats.querySelectorAll("input")].filter((x) => x.checked).map((x) => x.dataset.cat);
+        if (!on.length) { cb.checked = true; return; }  // keep at least one category
+        settings.cats = on; saveSettings(); applySettingsEverywhere();
+      };
+    });
+  }
+  const seg = $("setSort");
+  if (seg) {
+    seg.querySelectorAll("button").forEach((b) => {
+      b.classList.toggle("on", b.dataset.sort === settings.sort);
+      b.onclick = () => { settings.sort = b.dataset.sort; saveSettings(); renderSettingsUI(); applySettingsEverywhere(); };
+    });
+  }
+  const per = $("setPer");
+  if (per) {
+    per.value = String(settings.per);
+    per.onchange = () => { settings.per = Number(per.value) || 20; saveSettings(); applySettingsEverywhere(); };
+  }
+}
+
+function applySettingsEverywhere() {
+  document.querySelectorAll("button.cat").forEach((b) => {
+    const on = settings.cats.includes(b.dataset.cat);
+    b.style.display = on ? "" : "none";
+    if (!on && $("lkCat").value === b.dataset.cat) setCat("");
+  });
+  const g = $("govSel");
+  if (g && g.options.length > 1) {
+    g.value = settings.gov || "";
+    applyGov(lastPrices);
+  }
+  if (lastData) render(lastData);
+}
+
+function openSheet(open) {
+  const w = $("sheetWrap");
+  if (!w) return;
+  w.classList.toggle("open", open);
+  document.body.style.overflow = open ? "hidden" : "";
+}
 
 function renderVerdict(price){
   const box = $("pcOut");
@@ -713,6 +884,15 @@ async function analyse(){
     fail("مش قادر أوصل للسيرفر. اتأكد من النت وجرّب تاني.");
   }
 }
+
+$("btnSettings").onclick = () => { renderSettingsUI(); openSheet(true); };
+$("setDone").onclick = () => openSheet(false);
+$("sheetWrap").onclick = (e) => { if (e.target === $("sheetWrap")) openSheet(false); };
+$("setReset").onclick = () => {
+  settings = { ...SET_DEFAULTS, cats: SET_DEFAULTS.cats.slice() };
+  saveSettings(); renderSettingsUI(); applySettingsEverywhere();
+};
+$("setGov").onchange = () => { settings.gov = $("setGov").value; saveSettings(); applySettingsEverywhere(); };
 
 $("btnCam").onclick = () => $("fileCam").click();
 $("btnUp").onclick = () => $("fileUp").click();
