@@ -110,6 +110,10 @@
       <button class="cat" data-cat="perfume">عطر</button>
       <button class="cat" data-cat="appliance">جهاز منزلي</button>
       <button class="cat" data-cat="clothes">هدوم</button>
+      <button class="cat" data-cat="haircare">شامبو وعناية بالشعر</button>
+      <button class="cat" data-cat="skincare">عناية بالبشرة</button>
+      <button class="cat" data-cat="makeup">مكياج</button>
+      <button class="cat" data-cat="personalcare">عناية شخصية</button>
     </div>
     <p class="tiny hidden" id="catHint" style="color:#ffb4b4;margin-top:6px">اختار نوع المنتج الأول — من غير النوع الأرقام بتتخلط مع منتجات تانية من نفس البراند.</p>
     <input type="hidden" id="lkCat" value="">
@@ -492,7 +496,7 @@ async function detectBarcode(file){
 
 // ---------- label OCR: read a model number before spending a vision call ----------
 const OCR_BRANDS = ["CASIO","SAMSUNG","APPLE","IPHONE","JBL","XIAOMI","ORAIMO","HUAWEI","HONOR","OPPO","REALME","INFINIX","TECNO","LENOVO","HP","DELL","ASUS","ACER","TOSHIBA","PHILIPS","BRAUN","SEIKO","CITIZEN","ANKER","SONY","CANON","NIKON","GARMIN","KIESLECT","AMAZFIT","LEVON","TORNADO","ELARABY","FRESH"];
-const OCR_CATS = [["watch",/watch|ساعة|ساعات/i],["headphones",/headphone|earphone|earbud|headset/i],["phone",/phone|smartphone|mobile|موبايل/i],["laptop",/laptop|notebook|لابتوب/i],["tablet",/tablet|ipad|تابلت/i],["perfume",/perfume|parfum|عطر/i],["shoes",/shoe|sneaker|جزمة/i],["bag",/backpack|handbag|شنطة/i]];
+const OCR_CATS = [["watch",/watch|ساعة|ساعات/i],["headphones",/headphone|earphone|earbud|headset/i],["phone",/phone|smartphone|mobile|موبايل/i],["laptop",/laptop|notebook|لابتوب/i],["tablet",/tablet|ipad|تابلت/i],["perfume",/perfume|parfum|عطر/i],["shoes",/shoe|sneaker|جزمة/i],["bag",/backpack|handbag|شنطة/i],["haircare",/shampoo|conditioner|شامبو|بلسم/i],["skincare",/serum|moistur|cleanser|sunscreen|سيروم|مرطب|غسول/i],["makeup",/makeup|mascara|lipstick|foundation|ماسكرا|أحمر شفاه/i],["personalcare",/deodorant|body ?wash|lotion|مزيل عرق|لوشن/i]];
 
 function ocrModels(text){
   const t = (text || "").toUpperCase().replace(/[«»"'`|]/g, " ").replace(/\s+/g, " ");
