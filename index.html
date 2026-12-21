@@ -369,12 +369,13 @@ function render(data){
 
     const c = p.cheapest;
     $("rCheapest").innerHTML = c
-      ? `<div style="font-size:13px;color:var(--muted);margin-bottom:4px">أرخص عرض مطابق</div>
+      ? `<div style="font-size:13px;color:var(--muted);margin-bottom:4px">أرخص عرض</div>
          <a class="offer" href="${esc(c.url)}" target="_blank" rel="noopener">
            <span class="store">${esc(c.store)}</span>
            <span class="t">${esc(c.title)}</span>
            <span class="p">${egp(c.price)}<small>جنيه</small></span>
-         </a>`
+         </a>
+         <div class="tiny" style="margin-top:6px">ده أرخص سعر لقيناه لعرض واحد، وبيبقى أقل من بداية النطاق لأن النطاق بيغطي نص العروض في النص.</div>`
       : "";
 
     const stores = p.by_store || [];
