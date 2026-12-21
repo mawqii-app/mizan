@@ -80,6 +80,8 @@
   .row{display:flex;gap:10px}
   .row > *{flex:1}
   a{color:var(--acc2)}
+    button.cat{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#0a1024;color:var(--fg);font-size:14px;font-weight:700}
+    button.cat.on{background:#1f6feb;border-color:#1f6feb;color:#fff}
 </style>
 </head>
 <body>
@@ -97,21 +99,20 @@
       <input id="lkQ" type="text" placeholder="مثال: Casio EF-312D" style="flex:1;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#0a1024;color:var(--fg);font-size:15px">
       <button class="primary" id="btnLookup" style="flex:0 0 auto">شوف السعر</button>
     </div>
-    <div class="row" style="margin-top:8px">
-      <select id="lkCat" style="flex:1;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#0a1024;color:var(--fg);font-size:15px">
-        <option value="">النوع (اختياري)</option>
-        <option value="watch">ساعة</option>
-        <option value="phone">موبايل</option>
-        <option value="headphones">سماعة</option>
-        <option value="shoes">جزمة</option>
-        <option value="bag">شنطة</option>
-        <option value="perfume">عطر</option>
-        <option value="laptop">لابتوب</option>
-        <option value="tablet">تابلت</option>
-        <option value="appliance">جهاز منزلي</option>
-        <option value="clothes">هدوم</option>
-      </select>
+    <div class="row" id="lkCatRow" style="margin-top:8px;flex-wrap:wrap;gap:6px">
+      <button class="cat" data-cat="watch">ساعة</button>
+      <button class="cat" data-cat="phone">موبايل</button>
+      <button class="cat" data-cat="headphones">سماعة</button>
+      <button class="cat" data-cat="laptop">لابتوب</button>
+      <button class="cat" data-cat="tablet">تابلت</button>
+      <button class="cat" data-cat="shoes">جزمة</button>
+      <button class="cat" data-cat="bag">شنطة</button>
+      <button class="cat" data-cat="perfume">عطر</button>
+      <button class="cat" data-cat="appliance">جهاز منزلي</button>
+      <button class="cat" data-cat="clothes">هدوم</button>
     </div>
+    <p class="tiny hidden" id="catHint" style="color:#ffb4b4;margin-top:6px">اختار نوع المنتج الأول — من غير النوع الأرقام بتتخلط مع منتجات تانية من نفس البراند.</p>
+    <input type="hidden" id="lkCat" value="">
     <p class="tiny">البحث بالاسم مش بيستخدم تحليل صورة، فمش بياخد من حد التحليل اليومي. لو كتبت البراند بس، هنعرض نطاق البراند كله.</p>
   </div>
 
@@ -353,6 +354,7 @@ function render(data){
     if (brandLevel) notes.push(`<span class="chip">تقدير على مستوى البراند</span> ${esc(p.label_ar || "النطاق ده على مستوى البراند، الموديل مش متأكد منه")}`);
     if (p.store_note_ar) notes.push(`<span class="chip">فرق كبير بين المتاجر</span> ${esc(p.store_note_ar)}`);
     if (p.seller_note_ar) notes.push(`<span class="chip">بائع إضافي</span> ${esc(p.seller_note_ar)}`);
+    if (p.category_note_ar) notes.push(`<span class="chip">نوع واحد</span> ${esc(p.category_note_ar)}`);
     $("rLevel").innerHTML = notes.join("<br>");
     $("rMin").textContent = egp(p.low);
     $("rMax").textContent = egp(p.high);
@@ -487,9 +489,24 @@ $("btnCam").onclick = () => $("fileCam").click();
 $("btnUp").onclick = () => $("fileUp").click();
 $("fileCam").onchange = (e) => pickFile(e.target);
 $("fileUp").onchange = (e) => pickFile(e.target);
+document.querySelectorAll("button.cat").forEach((b) => {
+  b.onclick = () => {
+    const cur = $("lkCat").value;
+    const next = cur === b.dataset.cat ? "" : b.dataset.cat;
+    $("lkCat").value = next;
+    document.querySelectorAll("button.cat").forEach((x) => x.classList.toggle("on", x.dataset.cat === next));
+    if (next) $("catHint").classList.add("hidden");
+  };
+});
+
 $("btnLookup").onclick = async () => {
   const q = $("lkQ").value.trim();
   if (q.length < 2) { $("lkQ").focus(); return; }
+  if (!$("lkCat").value) {
+    $("catHint").classList.remove("hidden");
+    $("lkCatRow").scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
   $("lookupCard").classList.add("hidden");
   $("errCard").classList.add("hidden");
   $("loadCard").classList.remove("hidden");
