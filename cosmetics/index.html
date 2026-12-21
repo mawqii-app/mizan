@@ -177,9 +177,17 @@
       <p class="tiny" style="text-align:start;margin:8px 0 0">الوسيط <b id="rMedian"></b> جنيه · النطاق ده بيغطي نص العروض المطابقة (بين الربع الأول والربع التالت).</p>
       <div id="rCheapest" style="margin-top:10px"></div>
       <div id="rStores" style="margin-top:8px"></div>
+      <div class="kv" style="margin-top:10px;align-items:center;gap:8px">
+        <label for="govSel" style="font-size:13px">بيوصّل لمحافظة</label>
+        <select id="govSel" style="font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)">
+          <option value="">كل المحافظات</option>
+        </select>
+      </div>
+      <p class="tiny" id="rGovNote" style="text-align:start;margin:4px 0 0"></p>
       <p class="tiny" style="text-align:start;margin-top:6px" id="rFiltered"></p>
       <p class="tiny" style="text-align:start;margin-top:6px" id="rModelRange"></p>
       <div id="rOffers" style="margin-top:8px"></div>
+      <div id="rDirectory" style="margin-top:14px"></div>
       <p class="tiny" style="text-align:start;margin-top:12px">أسعار من نون وأمازون مصر لحظة التحليل. بتتغير كل يوم — افتح اللينك وشوف السعر الحالي.</p>
     </div>
 
@@ -398,6 +406,62 @@ function render(data){
 
     const spec = p.specialist_stores || [];
     const specHtml = spec.map((st) => `<div class="kv" style="margin-top:6px"><span>${esc(st.store)} <span class="chip" style="font-size:11px">متجر متخصص — سعر أعلى</span></span><b>${egp(st.low)} – ${egp(st.high)} <span style="color:var(--muted);font-weight:600">(${st.count})</span></b></div>`).join("");
+  const GOVS = ["القاهرة","الجيزة","الإسكندرية","القليوبية","الشرقية","الدقهلية","الغربية","المنوفية","البحيرة","كفر الشيخ","دمياط","بورسعيد","الإسماعيلية","السويس","شمال سيناء","جنوب سيناء","الفيوم","بني سويف","المنيا","أسيوط","سوهاج","قنا","الأقصر","أسوان","البحر الأحمر","الوادي الجديد","مطروح"];
+
+  function fillGovs() {
+    const sel = $("govSel");
+    if (!sel || sel.options.length > 1) return;
+    for (const g of GOVS) {
+      const o = document.createElement("option");
+      o.value = g;
+      o.textContent = g;
+      sel.appendChild(o);
+    }
+    sel.onchange = () => applyGov(lastPrices);
+  }
+
+  // A store that ships nationwide serves every governorate; a local shop serves
+  // its own only. The headline range above stays nationwide either way, so the
+  // filter can never make the number look like it covers less than it does.
+  function applyGov(p) {
+    lastPrices = p;
+    fillGovs();
+    const sel = $("govSel");
+    const gov = sel ? sel.value : "";
+    const govOf = new Map();
+    for (const st of (p.by_store || [])) govOf.set(st.store, st.gov || "كل مصر");
+    const visible = (store) => {
+      const g = govOf.get(store) || "كل مصر";
+      if (!gov) return true;
+      return g === "كل مصر" || g === gov;
+    };
+    const rows = document.querySelectorAll("#rStores .kv, #rOffers .offer");
+    for (const el of rows) {
+      if (!el.dataset.store) {
+        const sp = el.querySelector(".store") || el.querySelector("span");
+        el.dataset.store = sp ? sp.textContent.trim() : "";
+      }
+      el.style.display = visible(el.dataset.store) ? "" : "none";
+    }
+    const note = $("rGovNote");
+    if (note) {
+      note.textContent = !gov
+        ? "اختار محافظتك تشوف المتاجر اللي بتوصّلها بس. النطاق فوق لكل مصر."
+        : "المتاجر اللي بتوصّل " + gov + "، ومعاها المتاجر اللي بتوصّل كل مصر. النطاق فوق لكل مصر.";
+    }
+  }
+
+  function renderDirectory(p) {
+    const box = $("rDirectory");
+    if (!box) return;
+    const rows = p.directory || [];
+    if (!rows.length) { box.innerHTML = ""; return; }
+    box.innerHTML =
+      `<div style="font-size:13px;color:var(--muted);margin-bottom:6px">${esc(p.directory_ar || "دليل صيدليات")}</div>` +
+      rows.map((d) => `<div class="kv"><span>${esc(d.name)} <span style="color:var(--muted);font-weight:600">· ${esc(d.area)}</span></span><a href="tel:${esc(d.phone)}" style="font-weight:700">${esc(d.phone)}</a></div>`).join("") +
+      `<div class="tiny" style="margin-top:6px">دول صيدليات محلية من غير أسعار أونلاين — الأرقام من مواقعهم. اتصل تسأل عن التوفر والسعر.</div>`;
+  }
+
     const stores = p.by_store || [];
     $("rStores").innerHTML = stores.length > 1
       ? stores.map((st) => `<div class="kv"><span>${esc(st.store)}</span><b>${egp(st.low)} – ${egp(st.high)} <span style="color:var(--muted);font-weight:600">(${st.count}${typeof st.first_party === "number" ? ` · ${st.first_party} من المتجر` : ""})</span></b></div>`).join("")
@@ -429,6 +493,7 @@ function render(data){
         const pct = Math.round((1 - o.price / o.was_price) * 100);
         bits.push(`كان ${egp(o.was_price)} (خصم ${pct}%)`);
       }
+      if (o.updated_at) bits.push(`آخر تحديث: ${esc(o.updated_at)}`);
       return bits.length ? `<br><small style="color:var(--good)">${bits.join(" · ")}</small>` : "";
     };
     $("rOffers").innerHTML = (p.offers || []).map((o) => {
@@ -461,6 +526,9 @@ function render(data){
       : "";
     $("rOffers").innerHTML = `<p class="tiny" style="text-align:start">مفيش عروض مطابقة على نون أو أمازون مصر للاستعلام ده. جرّب تصور البراند أو الموديل بوضوح، أو دوّر يدوي: <a href="https://www.noon.com/egypt-en/search/?q=${encodeURIComponent(a.search_query || a.product_type_ar || "")}" target="_blank" rel="noopener">نون</a> · <a href="https://www.amazon.eg/s?k=${encodeURIComponent(a.search_query || a.product_type_ar || "")}" target="_blank" rel="noopener">أمازون</a></p>`;
   }
+
+  renderDirectory(p);
+  applyGov(p);
 
   $("rCheck").innerHTML = (data.checklist || []).map((c, i) => `
     <label class="check"><input type="checkbox" id="c${i}"><span>${esc(c)}</span></label>`).join("");
