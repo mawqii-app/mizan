@@ -379,10 +379,13 @@ function render(data){
          <div class="tiny" style="margin-top:6px">ده أرخص سعر لقيناه لعرض واحد، وبيبقى أقل من بداية النطاق لأن النطاق بيغطي نص العروض في النص.</div>`
       : "";
 
+    const spec = p.specialist_stores || [];
+    const specHtml = spec.map((st) => `<div class="kv" style="margin-top:6px"><span>${esc(st.store)} <span class="chip" style="font-size:11px">متجر متخصص — سعر أعلى</span></span><b>${egp(st.low)} – ${egp(st.high)} <span style="color:var(--muted);font-weight:600">(${st.count})</span></b></div>`).join("");
     const stores = p.by_store || [];
     $("rStores").innerHTML = stores.length > 1
       ? stores.map((st) => `<div class="kv"><span>${esc(st.store)}</span><b>${egp(st.low)} – ${egp(st.high)} <span style="color:var(--muted);font-weight:600">(${st.count}${typeof st.first_party === "number" ? ` · ${st.first_party} من المتجر` : ""})</span></b></div>`).join("")
       : "";
+    $("rStores").innerHTML += specHtml;
 
     $("rFiltered").textContent = p.total
       ? `اتفحص ${p.total} عرض، دخل منهم ${p.count} مطابق بعد استبعاد ${p.dropped} (قطع غيار وأكسسوارات أو موديل مختلف).`
