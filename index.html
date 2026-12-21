@@ -95,7 +95,7 @@
       <button class="primary" id="btnCam">📷 صوّر المنتج</button>
       <button class="ghost" id="btnUp">ارفع صورة من الجهاز</button>
     </div>
-    <p class="tiny">صوّر المنتج لوحده في نور كويس، وقرب على التفاصيل واللوجو والملصقات.</p>
+    <p class="tiny">صوّر المنتج لوحده في نور كويس، وقرب على التفاصيل واللوجو والملصقات. ولو فيه باركود، خليه واضح في الصورة وهنقراه من غير تحليل ذكاء اصطناعي.</p>
     <input id="fileCam" type="file" accept="image/*" capture="environment" class="hidden">
     <input id="fileUp" type="file" accept="image/*" class="hidden">
   </div>
@@ -133,6 +133,7 @@
       <div class="kv"><span>البراند المتوقع</span><b id="rBrand">—</b></div>
       <div class="kv"><span>الموديل</span><b id="rModel">—</b></div>
       <div class="kv"><span>ثقة القراءة</span><b id="rConf">—</b></div>
+      <div class="kv hidden" id="rBarcodeRow"><span>الباركود</span><b id="rBarcode">—</b></div>
       <p id="rSummary" style="color:var(--muted);font-size:14px;margin:10px 0 0"></p>
     </div>
 
@@ -182,6 +183,7 @@
 const API = "https://pkdsiomjoznclkoudxfh.supabase.co/functions/v1/mizan";
 const $ = (id) => document.getElementById(id);
 let currentImage = null;
+let currentBarcode = null;
 
 const STEPS = [
   "ببص على الصورة…",
@@ -241,9 +243,10 @@ async function pickFile(input){
   $("previewNote").textContent = "بجهز الصورة…";
   $("previewCard").classList.remove("hidden");
   try {
+    currentBarcode = await detectBarcode(f);
     currentImage = await compress(f);
     $("preview").src = currentImage;
-    $("previewNote").textContent = "جاهزة للتحليل";
+    $("previewNote").textContent = currentBarcode ? `باركود: ${currentBarcode}` : "جاهزة للتحليل";
   } catch (e) {
     fail("مش قادر أقرا الصورة دي. جرّب صورة تانية.");
   }
@@ -252,6 +255,7 @@ async function pickFile(input){
 
 function reset(){
   currentImage = null;
+  currentBarcode = null;
   $("previewCard").classList.add("hidden");
   $("results").classList.add("hidden");
   $("errCard").classList.add("hidden");
@@ -271,6 +275,12 @@ function render(data){
   $("rModel").textContent = a.model_guess || "مش واضح";
   $("rConf").textContent = a.brand_confidence === "high" ? "عالية" : a.brand_confidence === "medium" ? "متوسطة" : "منخفضة";
   $("rSummary").textContent = a.summary_ar || "";
+  if (a.barcode) {
+    $("rBarcodeRow").classList.remove("hidden");
+    $("rBarcode").textContent = a.barcode;
+  } else {
+    $("rBarcodeRow").classList.add("hidden");
+  }
 
   const signs = a.visible_signs || [];
   if (!signs.length) {
@@ -317,16 +327,34 @@ function render(data){
   $("metaLine").textContent = `اتحللت ${new Date().toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" })}${m.ms ? " · " + Math.round(m.ms / 1000) + " ثانية" : ""}`;
 }
 
+async function detectBarcode(file){
+  try {
+    if ("BarcodeDetector" in window) {
+      const fmts = (BarcodeDetector.getSupportedFormats ? await BarcodeDetector.getSupportedFormats() : []) || [];
+      const want = ["ean_13","ean_8","upc_a","upc_e","code_128","itf"].filter((f) => fmts.includes(f));
+      if (want.length) {
+        const det = new BarcodeDetector({ formats: want });
+        const bmp = await createImageBitmap(file);
+        const res = await det.detect(bmp);
+        if (res && res.length) return res[0].rawValue;
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+
 async function analyse(){
   if (!currentImage) return;
   $("shootCard").classList.add("hidden");
   $("previewCard").classList.add("hidden");
   startLoading();
+  const path = currentBarcode ? "/barcode" : "/analyze";
+  const payload = currentBarcode ? { code: currentBarcode } : { image: currentImage };
   try {
-    const r = await fetch(API + "/analyze", {
+    const r = await fetch(API + path, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ image: currentImage })
+      body: JSON.stringify(payload)
     });
     const data = await r.json().catch(() => ({}));
     if (!r.ok || data.error) {
