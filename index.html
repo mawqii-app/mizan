@@ -144,7 +144,8 @@
     </div>
 
     <div class="card" id="priceCard">
-      <h2>نطاق السعر الغالب في مصر (جنيه)</h2>
+      <h2 id="priceHead">نطاق السعر الغالب في مصر (جنيه)</h2>
+      <p class="tiny" id="rLevel" style="text-align:start;margin:0 0 8px"></p>
       <div class="price">
         <span class="big" id="rMin">—</span>
         <span class="sep">إلى</span>
@@ -156,6 +157,7 @@
       <div id="rCheapest" style="margin-top:10px"></div>
       <div id="rStores" style="margin-top:8px"></div>
       <p class="tiny" style="text-align:start;margin-top:6px" id="rFiltered"></p>
+      <p class="tiny" style="text-align:start;margin-top:6px" id="rModelRange"></p>
       <div id="rOffers" style="margin-top:8px"></div>
       <p class="tiny" style="text-align:start;margin-top:12px">أسعار من نون وأمازون مصر لحظة التحليل. بتتغير كل يوم — افتح اللينك وشوف السعر الحالي.</p>
     </div>
@@ -275,7 +277,9 @@ function render(data){
   const p = data.prices || {};
   $("rType").textContent = a.product_type_ar || "—";
   $("rBrand").textContent = a.brand_guess || "مش واضح";
-  $("rModel").textContent = a.model_guess || "مش واضح";
+  $("rModel").textContent = a.model_pinned
+    ? a.model_guess
+    : (a.model_guess ? `${a.model_guess} (مش متأكد)` : "مش واضح");
   $("rConf").textContent = a.brand_confidence === "high" ? "عالية" : a.brand_confidence === "medium" ? "متوسطة" : "منخفضة";
   $("rSummary").textContent = a.summary_ar || "";
   if (a.barcode) {
@@ -299,6 +303,13 @@ function render(data){
 
   if (p.low && p.high) {
     $("priceCard").classList.remove("hidden");
+    const brandLevel = p.level === "brand";
+    $("priceHead").textContent = brandLevel
+      ? "نطاق سعري تقريبي في مصر (جنيه)"
+      : "نطاق السعر الغالب في مصر (جنيه)";
+    $("rLevel").innerHTML = brandLevel
+      ? `<span class="chip">تقدير على مستوى البراند</span> ${esc(p.label_ar || "النطاق ده على مستوى البراند، الموديل مش متأكد منه")}`
+      : "";
     $("rMin").textContent = egp(p.low);
     $("rMax").textContent = egp(p.high);
     $("rCount").textContent = p.count ? `من ${p.count} عرض مطابق${p.main_store ? " · " + p.main_store : ""}` : "";
@@ -329,6 +340,11 @@ function render(data){
       ? `اتفحص ${p.total} عرض، دخل منهم ${p.count} مطابق بعد استبعاد ${p.dropped} (قطع غيار وأكسسوارات أو موديل مختلف).`
       : "";
 
+    const mr = p.model_range;
+    $("rModelRange").innerHTML = mr && mr.low && mr.high
+      ? `لو الموديل اللي في الصورة اتأكد، كان النطاق هيبقى <b>${egp(mr.low)} – ${egp(mr.high)}</b> جنيه (${mr.count} عرض). الفرق الكبير بين الرقمين معناه إن قراءة الموديل من الصورة مش مضمونة، فبنعرض نطاق البراند كله.`
+      : "";
+
     $("rOffers").innerHTML = (p.offers || []).map((o) => `
       <a class="offer" href="${esc(o.url)}" target="_blank" rel="noopener">
         <span class="store">${esc(o.store)}</span>
@@ -347,6 +363,7 @@ function render(data){
       : "";
 
     $("rFiltered").textContent = p.total ? `اتفحص ${p.total} عرض ومفيش عرض مطابق للموديل ده.` : "";
+    $("rModelRange").textContent = "";
     $("rOffers").innerHTML = `<p class="tiny" style="text-align:start">مفيش عروض مطابقة على نون أو أمازون مصر للاستعلام ده. جرّب تصور البراند أو الموديل بوضوح، أو دوّر يدوي: <a href="https://www.noon.com/egypt-en/search/?q=${encodeURIComponent(a.search_query || a.product_type_ar || "")}" target="_blank" rel="noopener">نون</a> · <a href="https://www.amazon.eg/s?k=${encodeURIComponent(a.search_query || a.product_type_ar || "")}" target="_blank" rel="noopener">أمازون</a></p>`;
   }
 
