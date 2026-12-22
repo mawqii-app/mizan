@@ -269,7 +269,8 @@
   <div class="card hidden" id="loadCard">
     <div class="loader">
       <div class="spin"></div>
-      <div class="steps" id="stepText">بص على الصورة…</div>
+      <div class="steps" id="stepText">بنجهّز الصورة…</div>
+      <div class="tiny" id="stepClock" style="margin-top:6px;min-height:1.2em"></div>
     </div>
   </div>
 
@@ -394,23 +395,44 @@ const STEPS = [
   "بدور على أسعار في مصر…",
   "برتب النتائج…"
 ];
-let stepTimer = null;
+let stepTimer = null, tickTimer = null, startedAt = 0;
 
 function showStep(i){
   $("stepText").textContent = STEPS[Math.min(i, STEPS.length - 1)];
 }
 
 function setStep(text){ $("stepText").textContent = text; }
-
+// A wait is only honest if every line is tied to a stage that has actually
+// started: the photo is being prepared, the label is being read, the request is
+// out (the model reads the photo AND the stores are searched inside that one
+// request, so they cannot be announced as two stages), the answer is drawn.
+// No invented stages, and the line under it is the real elapsed time.
+function stage(text){
+  setStep(text);
+  const el = $("stepClock");
+  if (el) el.textContent = "";
+}
+function startClock(){
+  if (tickTimer) clearInterval(tickTimer);
+  startedAt = Date.now();
+  const el = $("stepClock");
+  if (!el) return;
+  el.textContent = "";
+  tickTimer = setInterval(() => {
+    const s = Math.floor((Date.now() - startedAt) / 1000);
+    el.textContent = s >= 1 ? s + " ثانية" : "";
+  }, 500);
+}
 function startLoading(){
   $("loadCard").classList.remove("hidden");
   $("errCard").classList.add("hidden");
   $("results").classList.add("hidden");
-  let i = 0; showStep(0);
-  stepTimer = setInterval(() => { i++; showStep(i); }, 2600);
+  stage("بنجهّز الصورة…");
+  startClock();
 }
 function stopLoading(){
   if (stepTimer) { clearInterval(stepTimer); stepTimer = null; }
+  if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
   $("loadCard").classList.add("hidden");
 }
 function fail(msg){
@@ -756,7 +778,7 @@ function ocrModels(text){
 
 async function readLabel(){
   if (!window.Tesseract || !currentImage) return null;
-  setStep("بنقرا الملصق…");
+  stage("بنقرا الملصق في الصورة…");
   try {
     const res = await Tesseract.recognize(currentImage, "eng");
     const text = (res && res.data && res.data.text) || "";
@@ -921,7 +943,7 @@ async function analyse(){
   if (!currentBarcode) {
     const ocr = await readLabel();
     if (ocr && ocr.model) {
-      setStep("لقينا الموديل في الملصق — بندور على السعر…");
+      stage("لقينا نص في الملصق — بندور على السعر…");
       const q = [ocr.brand, ocr.model].filter(Boolean).join(" ");
       try {
         const rr = await fetch(API + "/lookup", {
@@ -944,6 +966,9 @@ async function analyse(){
     }
   }
   const payload = currentBarcode ? { code: currentBarcode } : { image: currentImage, device: DID };
+  stage(currentBarcode
+    ? "بنقرا الباركود، وبعدها بندور على الأسعار في المتاجر…"
+    : "الموديل بيقرا الصورة، وبعدها بندور على الأسعار في المتاجر…");
   try {
     const r = await fetch(API + path, {
       method: "POST",
@@ -1192,7 +1217,8 @@ $("btnLookup").onclick = async () => {
   $("lookupCard").classList.add("hidden");
   $("errCard").classList.add("hidden");
   $("loadCard").classList.remove("hidden");
-  $("stepText").textContent = "بندور على السعر…";
+  stage("بندور على الأسعار في المتاجر…");
+  startClock();
   try {
     const r = await fetch(API + "/lookup", {
       method: "POST",
