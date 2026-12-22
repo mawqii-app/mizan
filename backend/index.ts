@@ -2999,7 +2999,7 @@ async function priceSection(a: any) {
   const brand = (a.brand_guess ?? "").trim();
   const rawModel = (a.model_guess ?? "").trim();
   const modelConf = String(a.model_confidence ?? "none").toLowerCase();
-  const pinned = !!rawModel && modelConf === "high" && !/[\u0600-\u06FF]/.test(rawModel);
+  const pinned = !!rawModel && modelConf === "high" && /\d/.test(rawModel) && !/[\u0600-\u06FF]/.test(rawModel);
   const model = pinned ? rawModel : "";
   const typeAr = (a.product_type_ar ?? "").trim();
   const catKey = a.category_key ?? "other";
@@ -3170,7 +3170,7 @@ async function priceSection(a: any) {
   // A model is only treated as known when it was read clearly off the photo and
   // written in Latin letters: Arabic model names never match English listings,
   // and a guessed model would turn a brand-wide range into a fake model range.
-  const pinned = !!rawModel && modelConf === "high" && !/[\u0600-\u06FF]/.test(rawModel);
+  const pinned = !!rawModel && modelConf === "high" && /\d/.test(rawModel) && !/[\u0600-\u06FF]/.test(rawModel);
   const model = pinned ? rawModel : "";
   const typeAr = (a.product_type_ar ?? "").trim();
   const catKey = a.category_key ?? "other";
