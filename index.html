@@ -528,6 +528,8 @@ function render(data){
     if (p.partial_ar) notes.push(`<span class="chip" style="background:#7a4a1f;color:#ffe6cc">نطاق جزئي</span> ${esc(p.partial_ar)}`);
     if (p.unreachable_ar) notes.push(`<span class="chip">متاجر مش متاحة</span> ${esc(p.unreachable_ar)}`);
     if (p.price_sanity_ar) notes.push(`<span class="chip" style="background:#7a1f1f;color:#ffd7d7">سعر أقل من السوق</span> ${esc(p.price_sanity_ar)}`);
+    if (p.wholesale_only) notes.push(`<span class="chip">جملة</span> كل العروض اللي لقيناها بالجملة، فمفيش نطاق تجزئة نعرضه — دي أسعار موردين مش أسعار محلات.`);
+    else if (p.wholesale_count > 0) notes.push(`<span class="chip">جملة</span> ${esc(String(p.wholesale_count))} عرض بالجملة اتشال من النطاق — دي أسعار موردين مش أسعار محلات.`);
     if (window.__ocr) {
       notes.unshift(`<span class="chip" style="background:#0f5132;color:#d1f2df">الموديل من الملصق</span> قارئ الملصق طلع <b>${esc(window.__ocr.model)}</b>${window.__ocr.brand ? " · " + esc(window.__ocr.brand) : ""}، فبحثنا بالسعر على طول من غير تحليل صورة.`);
     }
