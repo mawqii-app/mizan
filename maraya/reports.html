@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بلاغات مرايا</title>
+<style>
+  :root{--bg:#fdf8f3;--fg:#3a2b2a;--muted:#8a6f68;--acc:#b03a52;--line:#ecd9cf;--soft:#f7e9e2;--card:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;padding:16px 14px 40px}
+  h1{font-size:19px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 14px;line-height:1.6}
+  .bar{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+  button{font:inherit;font-size:13px;font-weight:700;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--acc)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;font-size:13.5px;line-height:1.8}
+  .reason{background:var(--acc);color:#fff;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700}
+  .k{color:var(--muted);font-size:12.5px}
+  .note{margin-top:8px;font-size:13px;background:var(--soft);border-radius:10px;padding:8px 10px;line-height:1.7}
+  .empty{color:var(--muted);font-size:14px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+  .err{color:#a02c3c}
+</style>
+</head>
+<body>
+  <h1>بلاغات مرايا</h1>
+  <p class="sub">كل بلاغ بيوصل هنا بالنتيجة اللي كان قدام اللي بلّغ: السبب، المنتج، السعر، المتجر، المحافظة، والاستعلام. الأحدث الأول.</p>
+  <div class="bar"><button id="reload">حدّث</button><span class="sub" id="count" style="margin:0"></span></div>
+  <div id="list"></div>
+<script>
+(function () {
+  var API = "https://pkdsiomjoznclkoudxfh.supabase.co/functions/v1/mizan";
+  var token = new URLSearchParams(location.search).get("token") || "";
+  var list = document.getElementById("list");
+  var count = document.getElementById("count");
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function when(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d)) return esc(iso);
+    var p = function (n) { return String(n).padStart(2, "0"); };
+    return p(d.getDate()) + "/" + p(d.getMonth() + 1) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+  function card(r) {
+    var bits = [];
+    if (r.product) bits.push('<span class="k">المنتج:</span> ' + esc(r.product));
+    if (r.price != null && r.price !== "") bits.push('<span class="k">السعر:</span> ' + esc(r.price) + " جنيه");
+    if (r.store) bits.push('<span class="k">المتجر:</span> ' + esc(r.store));
+    if (r.gov) bits.push('<span class="k">المحافظة:</span> ' + esc(r.gov));
+    if (r.query) bits.push('<span class="k">الاستعلام:</span> ' + esc(r.query));
+    return '<div class="card"><div class="row"><span class="reason">' + esc(r.reason || "بلاغ") + "</span>" +
+      '<span class="k">' + when(r.at) + "</span></div>" +
+      (bits.length ? '<div class="row">' + bits.join(" · ") + "</div>" : "") +
+      (r.note ? '<div class="note">' + esc(r.note) + "</div>" : "") +
+      "</div>";
+  }
+  function fail(msg) {
+    list.innerHTML = '<div class="empty err">' + esc(msg) + "</div>";
+  }
+  function load() {
+    if (!token) {
+      fail("الرابط ناقص التوكن. افتح الرابط اللي فيه ?token=…");
+      return;
+    }
+    list.innerHTML = '<div class="empty">بنحمّل…</div>';
+    fetch(API + "/reports?token=" + encodeURIComponent(token), { cache: "no-store" })
+      .then(function (r) {
+        if (r.status === 403) throw new Error("الرابط غلط أو التوكن مش صح.");
+        if (!r.ok) throw new Error("السيرفر مش راضي يرد دلوقتي.");
+        return r.json();
+      })
+      .then(function (d) {
+        var rows = (d && d.reports) || [];
+        count.textContent = rows.length ? rows.length + " بلاغ" : "";
+        list.innerHTML = rows.length ? rows.map(card).join("") : '<div class="empty">مفيش بلاغات لسه.</div>';
+      })
+      .catch(function (e) { fail(e.message || "حصلت مشكلة."); });
+  }
+  document.getElementById("reload").onclick = load;
+  load();
+})();
+</script>
+</body>
+</html>
