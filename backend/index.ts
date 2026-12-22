@@ -1803,7 +1803,12 @@ async function awfarSearch(host: string, storeName: string, q: string): Promise<
   }
 }
 
-async function priceRangeRaw(q: string, brand: string, model: string, typeAr: string) {
+async function priceRangeRaw(q: string, brand: string, model: string, typeAr: string, catKeyHint = "") {
+  // The caller's category key beats one guessed from the Arabic type words. The
+  // photo path gets a free-text product type from the vision model
+  // ("مستحضرة غسول للأطفال"), which never matches a CATEGORY_AR label, so every
+  // beauty store used to be skipped and only Amazon and Noon were asked.
+  const catHint = catKeyHint && ALLOWED_CATS.has(catKeyHint) ? catKeyHint : "";
   // A brand returned in Arabic ("كاسيو") never matches English listing titles,
   // so match on the model and the search query instead.
   const arabicAnswer = /[\u0600-\u06FF]/.test(brand) || /[\u0600-\u06FF]/.test(model);
@@ -1830,7 +1835,7 @@ async function priceRangeRaw(q: string, brand: string, model: string, typeAr: st
   // Searching only the exact model returns nothing when a store has no listing
   // for it, which used to leave the page empty. A second, wider query (brand +
   // category word) gives the brand-level range something to stand on.
-  const catWord = CATEGORY_WORD_EN[catKeyFor(typeAr)] ?? "";
+  const catWord = CATEGORY_WORD_EN[catHint || catKeyFor(typeAr)] ?? "";
   const raw = [qStore];
   if (brand && model) raw.push(`${brand} ${model}`);
   else if (brand) raw.push(`${brand} ${typeAr}`);
@@ -1868,7 +1873,7 @@ async function priceRangeRaw(q: string, brand: string, model: string, typeAr: st
   // Beauty and pharmacy retailers. They stock nothing else, so they are only
   // asked when the category is a beauty one: on a watch query they would spend
   // the time budget and return nothing.
-  const catKeyJobs = catKeyFor(typeAr);
+  const catKeyJobs = catHint || catKeyFor(typeAr);
   const BEAUTY_CATS = new Set(["skincare", "haircare", "makeup", "perfume", "personalcare"]);
   const BEAUTY_STORES: { host: string; name: string }[] = [
     { host: "zynah.me", name: "زيناه" },
@@ -2447,11 +2452,11 @@ async function priceRangeRaw(q: string, brand: string, model: string, typeAr: st
 }
 
 
-async function priceRange(q: string, brand: string, model: string, typeAr: string) {
-  const key = `v102:price:${q}|${brand}|${model}|${typeAr}`.toLowerCase();
+async function priceRange(q: string, brand: string, model: string, typeAr: string, catKeyHint = "") {
+  const key = `v103:price:${q}|${brand}|${model}|${typeAr}|${catKeyHint}`.toLowerCase();
   const hit = await cacheGet<Awaited<ReturnType<typeof priceRangeRaw>>>(key, PRICE_TTL_MS);
   if (hit) return hit;
-  const fresh = await priceRangeRaw(q, brand, model, typeAr);
+  const fresh = await priceRangeRaw(q, brand, model, typeAr, catKeyHint);
   if (fresh.count > 0) await cachePut(key, fresh);
   return fresh;
 }
@@ -2902,7 +2907,7 @@ Deno.serve(async (req) => {
     // off entirely, which is how face creams got into a sunscreen range.
     if (brand.replace(/[^\p{L}]/gu, "").length <= 2 && words.length > 1) brand = words.slice(0, 2).join(" ");
     const model = hasModel ? words.slice(1).join(" ") : "";
-    const prices = await priceRange(q, brand, model, typeAr);
+    const prices = await priceRange(q, brand, model, typeAr, catKey);
     const level: "model" | "brand" = hasModel && prices.modelHits >= 3 ? "model" : "brand";
     return json({
       source: "manual",
@@ -3019,7 +3024,7 @@ async function priceSection(a: any) {
     ? (a.search_query && a.search_query.trim()) || [brand, model].filter(Boolean).join(" ") || typeAr
     : brandQuery || (a.search_query ?? "").trim() || typeAr;
 
-  let prices = await priceRange(query, brand, model, typeAr);
+  let prices = await priceRange(query, brand, model, typeAr, catKey);
   let level: "model" | "brand" = pinned && prices.modelHits >= 3 ? "model" : "brand";
   let modelRange: { low: number | null; high: number | null; median: number | null; count: number } | null = null;
 
@@ -3027,7 +3032,7 @@ async function priceSection(a: any) {
   // more than 2x the model read is not trustworthy, so the brand range leads and
   // both numbers are shown rather than one silent figure.
   if (pinned && prices.median && brandQuery) {
-    const brandPrices = await priceRange(brandQuery, brand, "", typeAr);
+    const brandPrices = await priceRange(brandQuery, brand, "", typeAr, catKey);
     const bm = brandPrices.median;
     const mm = prices.median;
     if (bm && mm && (bm / mm > 2 || mm / bm > 2)) {
