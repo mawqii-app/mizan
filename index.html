@@ -16,6 +16,10 @@
     --bg:#0b1020; --bg2:#0f1730; --card:#141c33; --card2:#1a2440;
     --line:#26314f; --txt:#eef2ff; --muted:#9aa6c4;
     --acc:#4ade80; --acc2:#22d3ee; --warn:#fbbf24; --bad:#fb7185;
+    /* One accent, and every state derived from it. The cyan half of the old
+       button gradient and the blue selected chip were two extra palettes. */
+    --acc-soft:rgba(74,222,128,.14); --acc-line:rgba(74,222,128,.45);
+    --acc-deep:#3ec46f; --surface:#18213b;
     --radius:18px;
   }
   *{box-sizing:border-box}
@@ -34,7 +38,9 @@
   .shoot{display:flex;flex-direction:column;gap:10px;margin-top:16px}
   button{font-family:inherit;font-size:16px;font-weight:700;border-radius:14px;border:1px solid transparent;padding:16px;cursor:pointer;transition:.15s transform,.15s opacity}
   button:active{transform:scale(.985)}
-  .primary{background:linear-gradient(135deg,var(--acc) 0%,var(--acc2) 100%);color:#04220f;font-size:17px}
+  .primary{background:var(--acc);color:#04220f;font-size:17px}
+  .primary:hover{filter:brightness(1.06)}
+  .primary:active{background:var(--acc-deep)}
   .ghost{background:#1b2440;color:var(--txt);border-color:var(--line)}
   .tiny{font-size:12.5px;color:var(--muted);text-align:center;margin:10px 4px 0}
   .preview{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#0a1024}
@@ -85,17 +91,22 @@
   .row{display:flex;gap:10px}
   .row > *{flex:1}
   a{color:var(--acc2)}
-    button.cat{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#0a1024;color:var(--fg);font-size:14px;font-weight:700}
-    button.cat.on{background:#1f6feb;border-color:#1f6feb;color:#fff}
+    /* One treatment for every chip: a quiet surface, no border, and the accent
+       only on the selected one. */
+    button.cat{padding:8px 12px;border-radius:999px;border:1px solid transparent;background:var(--surface);color:var(--fg);font-size:14px;font-weight:700}
+    button.cat:hover{background:#1d2845}
+    button.cat.on{background:var(--acc-soft);border-color:var(--acc-line);color:var(--acc)}
     /* Six primary categories on a fixed three-column grid: every chip the same
        height and the same pill, nothing sized by its text, nothing overlapping.
        The rest live behind «كل الأقسام» so no backend category becomes unreachable. */
     .catgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
     .catgrid button.cat{width:100%;height:44px;padding:0 6px;display:flex;align-items:center;justify-content:center;font-size:13.5px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .catgrid.more{margin-top:8px}
-    .catmore{width:100%;height:40px;margin-top:8px;border-radius:999px;border:1px dashed var(--line);background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700}
+    .catmore{width:100%;height:40px;margin-top:8px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:13px;font-weight:700}
+    .catmore:active{background:#1d2845}
     @media (max-width:380px){ .catgrid button.cat{font-size:12.5px;height:42px} .catgrid{gap:7px} }
-    .searchbar{display:flex;align-items:stretch;gap:0;margin-top:8px;border:1px solid var(--line);border-radius:14px;background:#0a1024;overflow:hidden}
+    .searchbar{display:flex;align-items:stretch;gap:0;margin-top:8px;border:1px solid var(--line);border-radius:14px;background:#0a1024;overflow:hidden;transition:border-color .15s,box-shadow .15s}
+    .searchbar:focus-within{border-color:var(--acc-line);box-shadow:0 0 0 3px var(--acc-soft)}
     .searchbar input{flex:1;min-width:0;border:0;background:transparent;padding:13px 14px;color:var(--fg);font:inherit;font-size:15px;outline:none}
     .searchbar button{border:0;border-radius:0;padding:0 18px;white-space:nowrap}
 </style>
