@@ -157,6 +157,8 @@ photo, reading the label, the request is out — with the real elapsed seconds u
 (`#stepClock`). The model call and the store search happen inside one request, so they are named
 together rather than faked as two. Splitting `/analyze` into a vision-only call plus a `/lookup`
 would make the store stage a real boundary, and it is the follow-up if the wait still feels long.
+ميزان's photo path carries the same strip (same stages, same counter) — ported the same
+afternoon, because ميزان is the camera Ahmed actually opens.
 
 **Cloudflare's real daily ceiling (read from the account, 22 Dec 14:00).** Workers AI → Usage shows
 "Neurons used today: 189.99/10k": the free allowance is **10,000 neurons/day**, not a request count.
