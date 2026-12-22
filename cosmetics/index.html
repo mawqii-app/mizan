@@ -18,6 +18,10 @@
     --bg:#fdf8f3; --bg2:#f7ece3; --card:#ffffff; --card2:#fdf6f1;
     --line:#ecd9cf; --txt:#3a2b2a; --muted:#8a6f68; --fg:#3a2b2a;
     --acc:#a83a56; --acc2:#c9666f; --warn:#8a6a1f; --bad:#a02c3c;
+    /* One accent, every state derived from it — the same component language as
+       ميزان, in this app's own colour. */
+    --acc-soft:rgba(168,58,86,.10); --acc-line:rgba(168,58,86,.32);
+    --acc-deep:#8f2f47; --surface:var(--soft2);
     --gold:#b08a4a;
     --soft:#f7e9e2; --soft2:#fbf3ee;
     --radius:18px;
@@ -38,7 +42,9 @@
   .shoot{display:flex;flex-direction:column;gap:10px;margin-top:16px}
   button{font-family:inherit;font-size:16px;font-weight:700;border-radius:14px;border:1px solid transparent;padding:16px;cursor:pointer;transition:.15s transform,.15s opacity}
   button:active{transform:scale(.985)}
-  .primary{background:linear-gradient(135deg,var(--acc) 0%,var(--acc2) 100%);color:#fff;font-size:17px}
+  .primary{background:var(--acc);color:#fff;font-size:17px}
+  .primary:hover{filter:brightness(1.05)}
+  .primary:active{background:var(--acc-deep)}
   .ghost{background:var(--soft);color:var(--txt);border-color:var(--line)}
   .tiny{font-size:12.5px;color:var(--muted);text-align:center;margin:10px 4px 0}
   .preview{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--soft2)}
@@ -89,12 +95,15 @@
   .row{display:flex;gap:10px}
   .row > *{flex:1}
   a{color:var(--acc2)}
-    button.cat{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--soft2);color:var(--fg);font-size:14px;font-weight:700}
-    button.cat.on{background:var(--acc);border-color:var(--acc);color:#fff}
+    /* Same chip geometry as ميزان: quiet surface, no border, accent only when chosen. */
+    button.cat{height:42px;padding:0 14px;border-radius:999px;border:1px solid transparent;background:var(--soft2);color:var(--fg);font-size:14px;font-weight:700;display:inline-flex;align-items:center}
+    button.cat.on{background:var(--acc-soft);border-color:var(--acc-line);color:var(--acc)}
     /* The primary button sits in a flex row beside the input: it keeps its own
        width, never squeezes the input to nothing, and never spills out of the card. */
-    #btnLookup{flex:0 0 auto;min-width:0;padding:12px 18px;font-size:clamp(14px,4.2vw,16px);
-      white-space:nowrap;border-radius:12px;line-height:1.2}
+    .searchbar{display:flex;align-items:stretch;gap:0;margin-top:8px;border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden;transition:border-color .15s,box-shadow .15s}
+    .searchbar:focus-within{border-color:var(--acc-line);box-shadow:0 0 0 3px var(--acc-soft)}
+    .searchbar input{flex:1;min-width:0;border:0;background:transparent;padding:13px 14px;color:var(--fg);font:inherit;font-size:15px;outline:none}
+    .searchbar .primary{border-radius:0;padding:0 18px;font-size:clamp(14px,4.2vw,16px);white-space:nowrap;line-height:1.2}
     /* settings */
     .gear{position:absolute;inset-inline-end:14px;top:18px;width:40px;height:40px;border-radius:50%;
       border:1px solid var(--line);background:var(--soft2);color:var(--acc);font-size:19px;line-height:1;
@@ -138,7 +147,7 @@
     .sheet .actions{display:flex;gap:8px;margin-top:14px}
     .sheet .actions button{flex:1;padding:13px;border-radius:12px;font-size:15px}
     .reset{background:var(--soft);color:var(--acc);border:1px solid var(--line);font-weight:700}
-    .done{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-weight:800;border:0}
+    .done{background:var(--acc);color:#fff;font-weight:800;border:0}
     @media (max-width:380px){
       .row{gap:8px}
       #btnLookup{padding:12px 14px}
@@ -228,8 +237,8 @@
 
   <div class="card" id="lookupCard">
     <h2>عندك اسم المنتج؟ اكتبه واعرف السعر على طول</h2>
-    <div class="row" style="margin-top:8px">
-      <input id="lkQ" type="text" placeholder="مثال: شامبو هيد اند شولدرز" style="flex:1 1 auto;min-width:0;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--fg);font-size:15px">
+    <div class="searchbar">
+      <input id="lkQ" type="text" placeholder="مثال: شامبو هيد اند شولدرز">
       <button class="primary" id="btnLookup">السعر</button>
     </div>
     <p class="tiny hidden" id="btnHint" style="color:#a02c3c;margin-top:6px"></p>
