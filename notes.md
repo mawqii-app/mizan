@@ -165,3 +165,18 @@ afternoon, because ميزان is the camera Ahmed actually opens.
 Today's five analyses cost ~38 neurons each, so the practical ceiling is ~260 analyses/day; at
 yesterday's 48.47 it is ~206. The deployed `CLOUDFLARE_DAILY=260` therefore sits at the very edge of
 the allowance — 200 leaves headroom. Fallbacks that have keys: cohere 30/day, openrouter 50/day.
+
+**Latency, 22 Dec evening — the number to watch.** Cold «شامبو» measured **11,174ms inside the
+function and 12,769ms on the clock**; the gap is the TLS handshake on the first call of a batch, which
+a real user pays once and never again. 649 offers from 40 stores, no slow store, nothing partial. Two
+other fresh queries that hour: «حمام كريم للشعر» 9,242ms, «تونيك للشعر» 9,523ms. Decision taken: do
+not cut store coverage to hit a number — 649 offers from 40 stores is the product.
+
+The price cache was already there (4h TTL, `v103:price:` prefix); its key now normalises the query
+(trim, collapse spaces, drop tatweel and harakat) so two spellings of the same search share one row:
+«شامبو» then «شامبو   » answered in 268ms from the same entry. Repeat searches are sub-second.
+
+**Progressive results — the plan for when the heaviest query passes 15s on a warm call.** Do not build
+it before then. When it does: return the stores that have answered by a short deadline and stream or
+poll the rest in, so the page paints a range early and fills it, instead of holding the whole payload
+until the slowest store lands. Never buy the seconds by dropping stores.
