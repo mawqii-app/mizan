@@ -4,14 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مرايا اتنقلت</title>
-<link rel="canonical" href="https://mawqii-app.github.io/maraya/">
+<link rel="canonical" href="https://mawqii-app.github.io/maraya/reports.html">
 <meta name="robots" content="noindex">
 <script>
-// مرايا moved out of ميزان's path: a PWA whose scope is /mizan/ was capturing
-// every page under it, so the two apps could not be installed separately.
-// The redirect keeps the query string (report tokens live there) and the hash.
+// Reports page also moved to /maraya/. The token lives in the query string, so
+// it has to travel with the redirect or the link stops working.
 (function () {
-  var to = "/maraya/" + location.search + location.hash;
+  var to = "/maraya/reports.html" + location.search + location.hash;
   location.replace(to);
 })();
 </script>
@@ -19,9 +18,9 @@
 </head>
 <body>
 <div>
-  <p>مرايا بقت على عنوان جديد.</p>
-  <p><a href="/maraya/">افتح مرايا</a></p>
+  <p>بلاغات مرايا بقت على عنوان جديد.</p>
+  <p><a href="/maraya/reports.html">افتح بلاغات مرايا</a></p>
 </div>
-<noscript><p><a href="/maraya/">مرايا</a></p></noscript>
+<noscript><p><a href="/maraya/reports.html">بلاغات مرايا</a></p></noscript>
 </body>
 </html>
