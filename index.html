@@ -114,11 +114,42 @@
     .searchbar:focus-within{border-color:var(--acc-line);box-shadow:0 0 0 3px var(--acc-soft)}
     .searchbar input{flex:1;min-width:0;border:0;background:transparent;padding:13px 14px;color:var(--fg);font:inherit;font-size:15px;outline:none}
     .searchbar button{border:0;border-radius:0;padding:0 18px;white-space:nowrap;min-height:0;height:auto}
+
+    /* settings / report / admin — the same components as مرايا, built from this app's tokens */
+    header{position:relative}
+    .gear{position:absolute;inset-inline-end:14px;top:18px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--acc);font-size:19px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;min-height:0}
+    .sheetWrap{position:fixed;inset:0;background:rgba(4,8,18,.62);display:none;z-index:40}
+    .sheetWrap.open{display:block}
+    .sheet{position:absolute;inset-inline:0;bottom:0;max-height:86vh;overflow:auto;background:var(--card);border-radius:22px 22px 0 0;border-top:1px solid var(--line);padding:16px 16px 26px;box-shadow:0 -12px 40px rgba(0,0,0,.45)}
+    .sheet h3{margin:0 0 4px;font-size:17px;color:var(--txt)}
+    .sheet .sub{color:var(--muted);font-size:12.5px;margin:0 0 12px}
+    .srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px dashed var(--line)}
+    .srow:last-of-type{border-bottom:0}
+    .srow > span{font-size:14.5px}
+    .srow select{font:inherit;font-size:14px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--txt);max-width:52%;min-height:0}
+    .seg{display:flex;gap:6px}
+    .seg button{font-size:13px;font-weight:700;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);min-height:0}
+    .seg button.on{background:var(--acc-soft);border-color:var(--acc-line);color:var(--acc)}
+    .cats{display:flex;flex-wrap:wrap;gap:8px;padding:6px 0 2px}
+    .chipbtn{font-size:13px;font-weight:700;padding:8px 14px;border-radius:999px;border:1px solid transparent;background:var(--surface);color:var(--txt);min-height:0}
+    .chipbtn.on{background:var(--acc-soft);border-color:var(--acc-line);color:var(--acc)}
+    .sheet textarea{width:100%;margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--txt);font:inherit;font-size:14px}
+    .sheet .actions{display:flex;gap:8px;margin-top:14px}
+    .sheet .actions button{flex:1;border-radius:12px;font-size:15px;min-height:46px}
+    .reset{background:var(--surface);color:var(--txt);border:1px solid var(--line)}
+    .done{background:var(--acc);color:#04220f;border:0;font-weight:800}
+    .rep{font-size:13px;font-weight:700;color:var(--acc);background:var(--surface);border:1px solid var(--line);border-radius:12px;min-height:0;padding:10px 16px}
+    .adminbox input{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--txt);font:inherit;font-size:15px;letter-spacing:1px;text-align:center}
+    .arep{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
+    .arep .r1{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:13px}
+    .arep .rr{background:var(--acc);color:#04220f;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700}
+    .arep .k{color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
+  <button class="gear" id="btnSettings" aria-label="الإعدادات" title="الإعدادات">⚙</button>
     <div class="logo"><span class="dot"></span> ميزان</div>
     <p class="tag" style="font-weight:800;color:#dbe4ff;font-size:16px;margin-top:2px">ميزان الشارع</p>
     <p class="tag">صوّر المنتج — واعرف سعره في مصر وعلامات الشبهة قبل ما تدفع</p>
@@ -255,7 +286,65 @@
     </div>
   </div>
 
+  <div class="sheetWrap" id="reportWrap">
+    <div class="sheet" role="dialog" aria-label="بلّغ عن غلط">
+      <h3>فيه غلط؟</h3>
+      <p class="sub">اختار السبب، وزوّد سطر لو حبيت. بناخد بيانات النتيجة اللي قدامك معانا، مش بنطلب منك حاجة عنك.</p>
+      <div class="cats" id="repReasons">
+        <button class="chipbtn" data-reason="السعر غلط">السعر غلط</button>
+        <button class="chipbtn" data-reason="المنتج مش هو">المنتج مش هو</button>
+        <button class="chipbtn" data-reason="الموديل غلط">الموديل غلط</button>
+        <button class="chipbtn" data-reason="حاجة تانية">حاجة تانية</button>
+      </div>
+      <textarea id="repNote" rows="3" placeholder="لو حبيت توضح أكتر (اختياري)"></textarea>
+      <p class="tiny hidden" id="repMsg" style="text-align:start;margin:8px 0 0"></p>
+      <div class="actions">
+        <button class="reset" id="repClose">إلغاء</button>
+        <button class="done" id="repSend">ابعت</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheetWrap" id="adminWrap">
+    <div class="sheet" role="dialog" aria-label="بلاغات ميزان">
+      <h3>بلاغات ميزان</h3>
+      <p class="sub" id="adminSub">اكتب الكود اللي معاك، وهتشوف البلاغات اللي وصلت من التطبيق.</p>
+      <div class="adminbox" id="adminGate">
+        <input id="adminCode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="الكود">
+        <p class="tiny hidden" id="adminMsg" style="text-align:start;margin:8px 0 0"></p>
+      </div>
+      <div id="adminList" class="hidden"></div>
+      <div class="actions">
+        <button class="reset" id="adminLock">اقفل</button>
+        <button class="done" id="adminRefresh">حدّث</button>
+        <button class="done" id="adminOpen">افتح</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheetWrap" id="sheetWrap">
+    <div class="sheet" role="dialog" aria-label="الإعدادات">
+      <h3>الإعدادات</h3>
+      <p class="sub">كل حاجة هنا بتتغير في النتايج على طول وبتتحفظ على الجهاز.</p>
+      <div class="srow"><span>ترتيب العروض</span>
+        <div class="seg" id="setSort">
+          <button data-sort="cheap">الأرخص</button>
+          <button data-sort="offers">أكتر عروض</button>
+        </div>
+      </div>
+      <div class="srow"><span>عدد العروض المعروضة</span>
+        <select id="setPer"><option value="10">10</option><option value="20">20</option><option value="50">50</option></select>
+      </div>
+      <div class="srow"><span>فلتر المحافظة</span><span class="tiny" style="margin:0">مش متاح هنا — عروض ميزان ملهاش محافظة، المحافظة على مستوى المتجر بس</span></div>
+      <div class="actions">
+        <button class="reset" id="setReset">استعادة الافتراضي</button>
+        <button class="done" id="setDone">تم</button>
+      </div>
+    </div>
+  </div>
+
   <footer>
+    <button class="rep" id="btnReportFoot" style="margin-bottom:8px">فيه غلط؟</button>
     <button id="btnInstall" hidden style="margin-top:10px;font:inherit;font-size:13px;font-weight:700;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--acc)">ثبّت التطبيق</button>
     ميزان الشارع · تحليل بصري + أسعار من السوق المصري<br>
     <span id="metaLine"></span>
@@ -393,6 +482,9 @@ function esc(s){
 }
 const egp = (n) => new Intl.NumberFormat("en-EG").format(Math.round(n));
 
+let lastData = null;
+const __render = render;
+render = function (data) { const d = withSettings(data); lastData = d; return __render(d); };
 function render(data){
   const a = data.analysis || {};
   const p = data.prices || {};
@@ -760,6 +852,131 @@ $("btnLookup").onclick = async () => {
 $("btnGo").onclick = analyse;
 $("btnReset").onclick = reset;
 $("btnRetry").onclick = analyse;
+// ---- settings / report / admin (ported from مرايا) ------------------------
+const SET_KEY = "mizan_settings_v1";
+const SET_DEFAULTS = { sort: "cheap", per: 20 };
+function loadSettings() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SET_KEY) || "null");
+    if (!raw || typeof raw !== "object") return { ...SET_DEFAULTS };
+    return {
+      sort: raw.sort === "offers" ? "offers" : "cheap",
+      per: [10, 20, 50].includes(Number(raw.per)) ? Number(raw.per) : SET_DEFAULTS.per,
+    };
+  } catch (e) { return { ...SET_DEFAULTS }; }
+}
+let settings = loadSettings();
+function saveSettings() { try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (e) {} }
+
+// Applied before the result is drawn, so the control changes what is on screen.
+function withSettings(data) {
+  const p = (data && data.prices) || null;
+  if (!p || !Array.isArray(p.offers)) return data;
+  const offers = p.offers.slice();
+  if (settings.sort === "cheap") {
+    offers.sort((a, b) => (a.unit_price || a.price) - (b.unit_price || b.price));
+  } else {
+    const counts = new Map();
+    for (const o of offers) counts.set(o.store, (counts.get(o.store) || 0) + 1);
+    offers.sort((a, b) => (counts.get(b.store) - counts.get(a.store)) || ((a.unit_price || a.price) - (b.unit_price || b.price)));
+  }
+  return { ...data, prices: { ...p, offers: offers.slice(0, settings.per), offers_total: offers.length } };
+}
+
+function openSheet(open) {
+  const w = $("sheetWrap"); if (!w) return;
+  w.classList.toggle("open", open);
+  document.body.style.overflow = open ? "hidden" : "";
+  if (open) renderSettingsUI();
+}
+function renderSettingsUI() {
+  const seg = $("setSort");
+  if (seg) seg.querySelectorAll("button").forEach((b) => {
+    b.classList.toggle("on", b.dataset.sort === settings.sort);
+    b.onclick = () => { settings.sort = b.dataset.sort; saveSettings(); renderSettingsUI(); };
+  });
+  const per = $("setPer");
+  if (per) { per.value = String(settings.per); per.onchange = () => { settings.per = Number(per.value) || 20; saveSettings(); }; }
+}
+$("btnSettings").onclick = () => openSheet(true);
+$("sheetWrap").onclick = (e) => { if (e.target === $("sheetWrap")) openSheet(false); };
+$("setDone").onclick = () => openSheet(false);
+$("setReset").onclick = () => { settings = { ...SET_DEFAULTS }; saveSettings(); renderSettingsUI(); };
+
+// ---- report a mistake ----------------------------------------------------
+let repReason = "";
+function openReport(open) {
+  const w = $("reportWrap"); if (!w) return;
+  w.classList.toggle("open", open);
+  document.body.style.overflow = open ? "hidden" : "";
+  if (open) $("repMsg").classList.add("hidden");
+}
+document.querySelectorAll("#repReasons .chipbtn").forEach((b) => {
+  b.onclick = () => {
+    repReason = b.dataset.reason;
+    document.querySelectorAll("#repReasons .chipbtn").forEach((x) => x.classList.toggle("on", x === b));
+  };
+});
+$("btnReportFoot").onclick = () => openReport(true);
+$("reportWrap").onclick = (e) => { if (e.target === $("reportWrap")) openReport(false); };
+$("repClose").onclick = () => openReport(false);
+$("repSend").onclick = async () => {
+  if (!repReason) { $("repMsg").textContent = "اختار السبب الأول."; $("repMsg").classList.remove("hidden"); return; }
+  const p = (lastData && lastData.prices) || {};
+  const a = (lastData && lastData.analysis) || {};
+  const body = {
+    reason: repReason, note: ($("repNote").value || "").slice(0, 300),
+    query: a.search_query || "", product: a.product_type_ar || "", price: p.median || null,
+    store: p.main_store || "", gov: "", page: "mizan", device: DID,
+  };
+  $("repSend").disabled = true;
+  try {
+    const r = await fetch(API + "/report", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error("failed");
+    $("repMsg").textContent = "وصلنا، شكرًا.";
+    $("repMsg").classList.remove("hidden");
+    setTimeout(() => { openReport(false); $("repNote").value = ""; repReason = ""; document.querySelectorAll("#repReasons .chipbtn").forEach((x) => x.classList.remove("on")); }, 900);
+  } catch (e) {
+    $("repMsg").textContent = "مقدرناش نبعت دلوقتي. جرّب تاني.";
+    $("repMsg").classList.remove("hidden");
+  } finally { $("repSend").disabled = false; }
+};
+
+// ---- in-app reports by code ---------------------------------------------
+let adminCode = "";
+function openAdmin(open) {
+  const w = $("adminWrap"); if (!w) return;
+  w.classList.toggle("open", open);
+  document.body.style.overflow = open ? "hidden" : "";
+}
+$("adminWrap").onclick = (e) => { if (e.target === $("adminWrap")) openAdmin(false); };
+$("adminLock").onclick = () => { adminCode = ""; $("adminList").classList.add("hidden"); $("adminGate").classList.remove("hidden"); openAdmin(false); };
+$("adminOpen").onclick = async () => {
+  const code = ($("adminCode").value || "").trim();
+  if (!code) { $("adminMsg").textContent = "اكتب الكود."; $("adminMsg").classList.remove("hidden"); return; }
+  adminCode = code;
+  await loadAdmin();
+};
+$("adminRefresh").onclick = () => loadAdmin();
+async function loadAdmin() {
+  if (!adminCode) return;
+  try {
+    const r = await fetch(API + "/admin/reports", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: adminCode, page: "mizan" }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || "مقبولش");
+    const rows = d.reports || d.rows || [];
+    $("adminGate").classList.add("hidden");
+    const list = $("adminList");
+    list.classList.remove("hidden");
+    list.innerHTML = rows.length
+      ? rows.map((x) => `<div class="arep"><div class="r1"><span class="rr">${esc(x.reason || "")}</span><span>${esc(x.product || x.query || "")}</span></div><div class="k">${esc(x.note || "")}</div></div>`).join("")
+      : `<p class="tiny">مفيش بلاغات لسه.</p>`;
+  } catch (e) {
+    $("adminMsg").textContent = "الكود مش مظبوط.";
+    $("adminMsg").classList.remove("hidden");
+  }
+}
+
 $("btnAgain").onclick = reset;
 
 // Install: only offered when this browser says this app can be installed.
