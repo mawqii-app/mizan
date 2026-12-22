@@ -27,12 +27,24 @@
     --surface-2:#fff; --radius-ctl:14px; --ctl-h:52px; --gap:8px;
     --gold:#b08a4a;
     --soft:#f7e9e2; --soft2:#fbf3ee;
+    --field:#ffffff; --ink:#ffffff; --bg-grad:#fbeadf; --bg-grad2:#f3e2d8;
+  }
+  /* The dark variant is the same token set with other values. Nothing else in
+     the app knows which theme is on. */
+  html[data-theme="dark"]{
+    --bg:#1a1315; --bg2:#221a1d; --card:#241a1d; --card2:#2a1e22;
+    --line:#3d2c31; --txt:#f7ede9; --fg:#f7ede9; --muted:#c0a7a3;
+    --acc:#d4768a; --acc2:#e39aa9; --acc-deep:#c05f74;
+    --acc-soft:rgba(212,118,138,.16); --acc-line:rgba(212,118,138,.42);
+    --warn:#d4b06a; --bad:#e07a86; --gold:#d4b06a;
+    --soft:#2a1e22; --soft2:#2a1e22; --surface:#2a1e22; --surface-2:#2a1e22;
+    --field:#2a1e22; --ink:#2a1015; --bg-grad:#2a1e22; --bg-grad2:#1a1315;
     --radius:18px;
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
   body{
-    background:radial-gradient(120% 80% at 50% 0%,#fbeadf 0%,var(--bg) 55%,#f3e2d8 100%);
+    background:radial-gradient(120% 80% at 50% 0%,var(--bg-grad) 0%,var(--bg) 55%,var(--bg-grad2) 100%);
     color:var(--txt); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,"Helvetica Neue",Arial,sans-serif;
     line-height:1.65; min-height:100vh; padding:0 0 40px; -webkit-text-size-adjust:100%;
   }
@@ -45,7 +57,7 @@
   .shoot{display:flex;flex-direction:column;gap:10px;margin-top:16px}
   button{font-family:inherit;font-size:16px;font-weight:700;border-radius:var(--radius-ctl);border:1px solid transparent;min-height:var(--ctl-h);padding:0 18px;cursor:pointer;transition:transform .15s,background .15s,border-color .15s,box-shadow .15s}
   button:active{transform:scale(.985)}
-  .primary{background:var(--acc);color:#fff;font-size:17px}
+  .primary{background:var(--acc);color:var(--ink);font-size:17px}
   .primary:hover{filter:brightness(1.05)}
   .primary:active{background:var(--acc-deep)}
   .ghost{background:var(--soft);color:var(--txt);border-color:var(--line)}
@@ -81,7 +93,7 @@
   .offer .p small{display:block;font-weight:600;color:var(--muted);font-size:10.5px;text-align:left}
   .check{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed var(--line);cursor:pointer}
   .check:last-child{border-bottom:0}
-  .check input{appearance:none;width:22px;height:22px;flex:0 0 22px;border-radius:7px;border:2px solid #d9bfb4;background:#fff;margin-top:2px;position:relative;cursor:pointer}
+  .check input{appearance:none;width:22px;height:22px;flex:0 0 22px;border-radius:7px;border:2px solid var(--line);background:var(--field);margin-top:2px;position:relative;cursor:pointer}
   .check input:checked{background:var(--acc);border-color:var(--acc)}
   .check input:checked::after{content:"";position:absolute;inset-inline-start:6px;top:2px;width:6px;height:11px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
   .check span{font-size:14.5px}
@@ -103,7 +115,7 @@
     button.cat.on{background:var(--acc-soft);border-color:var(--acc-line);color:var(--acc)}
     /* The primary button sits in a flex row beside the input: it keeps its own
        width, never squeezes the input to nothing, and never spills out of the card. */
-    .searchbar{display:flex;align-items:stretch;gap:0;margin-top:8px;border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden;transition:border-color .15s,box-shadow .15s}
+    .searchbar{display:flex;align-items:stretch;gap:0;margin-top:8px;border:1px solid var(--line);border-radius:14px;background:var(--field);overflow:hidden;transition:border-color .15s,box-shadow .15s}
     .searchbar:focus-within{border-color:var(--acc-line);box-shadow:0 0 0 3px var(--acc-soft)}
     .searchbar input{flex:1;min-width:0;border:0;background:transparent;padding:13px 14px;color:var(--fg);font:inherit;font-size:15px;outline:none}
     .searchbar .primary{border-radius:0;padding:0 18px;font-size:clamp(14px,4.2vw,16px);white-space:nowrap;line-height:1.2}
@@ -129,7 +141,7 @@
     .srow select{font:inherit;font-size:14px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--soft2);color:var(--txt);max-width:52%}
     .seg{display:flex;gap:6px}
     .seg button{font-size:13px;font-weight:700;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft2);color:var(--muted)}
-    .seg button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+    .seg button.on{background:var(--acc);border-color:var(--acc);color:var(--ink)}
     .cats{display:flex;flex-wrap:wrap;gap:8px;padding:6px 0 2px}
     .cats label{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;border:1px solid var(--line);
       background:var(--soft2);border-radius:999px;padding:6px 12px;color:var(--txt)}
@@ -138,23 +150,23 @@
       font-weight:700;color:var(--gold);padding:2px 6px;text-decoration:underline;text-underline-offset:3px}
     .adminbox{margin-top:6px}
     .adminbox input{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);
-      background:#fff;color:var(--fg);font:inherit;font-size:15px;letter-spacing:1px;text-align:center}
+      background:var(--field);color:var(--fg);font:inherit;font-size:15px;letter-spacing:1px;text-align:center}
     .arep{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
     .arep .r1{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:13px}
-    .arep .rr{background:var(--acc);color:#fff;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700}
+    .arep .rr{background:var(--acc);color:var(--ink);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700}
     .arep .k{color:var(--muted);font-size:12px}
     .arep .nt{margin-top:6px;font-size:12.5px;line-height:1.6}
     .rep{font-size:13px;font-weight:700;color:var(--acc);background:var(--soft2);border:1px solid var(--line);
       border-radius:10px;padding:8px 14px;width:100%}
     .chipbtn{font-size:13.5px;font-weight:700;padding:8px 14px;border-radius:999px;border:1px solid var(--line);
       background:var(--soft2);color:var(--txt)}
-    .chipbtn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+    .chipbtn.on{background:var(--acc-soft);border-color:var(--acc-line);color:var(--acc)}
     .ws{display:inline-block;margin-inline-start:6px;font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:999px;
       background:#fdf5e3;color:#6b4f16;border:1px solid #e8d3a3}
     .sheet .actions{display:flex;gap:8px;margin-top:14px}
     .sheet .actions button{flex:1;padding:13px;border-radius:12px;font-size:15px}
     .reset{background:var(--soft);color:var(--acc);border:1px solid var(--line);font-weight:700}
-    .done{background:var(--acc);color:#fff;font-weight:800;border:0}
+    .done{background:var(--acc);color:var(--ink);font-weight:800;border:0}
     @media (max-width:380px){
       .row{gap:8px}
       #btnLookup{padding:12px 14px}
@@ -224,6 +236,12 @@
         <div class="cats" id="setCats"></div>
       </div>
 
+      <div class="srow"><span>المظهر</span>
+        <div class="seg" id="setTheme">
+          <button data-theme="light">فاتح</button>
+          <button data-theme="dark">غامق</button>
+        </div>
+      </div>
       <div class="srow"><span>ترتيب العروض</span>
         <div class="seg" id="setSort">
           <button data-sort="cheap">الأرخص</button>
@@ -819,7 +837,7 @@ let lastData = null;
 
 // ---- settings (persisted on this device) ---------------------------------
 const SET_KEY = "maraya_settings_v1";
-const SET_DEFAULTS = { gov: "", cats: ["haircare", "skincare", "makeup", "perfume", "personalcare"], sort: "cheap", per: 20 };
+const SET_DEFAULTS = { gov: "", cats: ["haircare", "skincare", "makeup", "perfume", "personalcare"], sort: "cheap", per: 20, theme: "light" };
 const SET_CAT_LABEL = { haircare: "شامبو وعناية بالشعر", skincare: "عناية بالبشرة", makeup: "مكياج", perfume: "عطر", personalcare: "عناية شخصية" };
 function loadSettings() {
   try {
@@ -830,6 +848,7 @@ function loadSettings() {
       cats: Array.isArray(raw.cats) && raw.cats.length ? raw.cats.filter((c) => SET_CAT_LABEL[c]) : SET_DEFAULTS.cats.slice(),
       sort: raw.sort === "offers" ? "offers" : "cheap",
       per: [10, 20, 50].includes(Number(raw.per)) ? Number(raw.per) : SET_DEFAULTS.per,
+      theme: raw.theme === "dark" ? "dark" : "light",
     };
   } catch (e) {
     return { ...SET_DEFAULTS, cats: SET_DEFAULTS.cats.slice() };
@@ -839,6 +858,8 @@ let settings = loadSettings();
 function saveSettings() {
   try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (e) {}
 }
+function applyTheme() { document.documentElement.setAttribute("data-theme", settings.theme === "dark" ? "dark" : "light"); }
+applyTheme();
 
 // Applied at render time, so every control changes what is actually on screen.
 function applySettingsToPrices(p) {
@@ -875,6 +896,11 @@ function renderSettingsUI() {
       };
     });
   }
+  const th = $("setTheme");
+  if (th) th.querySelectorAll("button").forEach((b) => {
+    b.classList.toggle("on", b.dataset.theme === settings.theme);
+    b.onclick = () => { settings.theme = b.dataset.theme; saveSettings(); applyTheme(); renderSettingsUI(); };
+  });
   const seg = $("setSort");
   if (seg) {
     seg.querySelectorAll("button").forEach((b) => {
