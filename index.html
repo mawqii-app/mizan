@@ -482,9 +482,11 @@ function esc(s){
 }
 const egp = (n) => new Intl.NumberFormat("en-EG").format(Math.round(n));
 
-let lastData = null;
+let lastData = null, lastRaw = null;
 const __render = render;
-render = function (data) { const d = withSettings(data); lastData = d; return __render(d); };
+render = function (data) { lastRaw = data; const d = withSettings(data); lastData = d; return __render(d); };
+// A settings change redraws what is already on screen, from the untouched payload.
+function redraw() { if (lastRaw) render(lastRaw); }
 function render(data){
   const a = data.analysis || {};
   const p = data.prices || {};
@@ -895,15 +897,15 @@ function renderSettingsUI() {
   const seg = $("setSort");
   if (seg) seg.querySelectorAll("button").forEach((b) => {
     b.classList.toggle("on", b.dataset.sort === settings.sort);
-    b.onclick = () => { settings.sort = b.dataset.sort; saveSettings(); renderSettingsUI(); };
+    b.onclick = () => { settings.sort = b.dataset.sort; saveSettings(); renderSettingsUI(); redraw(); };
   });
   const per = $("setPer");
-  if (per) { per.value = String(settings.per); per.onchange = () => { settings.per = Number(per.value) || 20; saveSettings(); }; }
+  if (per) { per.value = String(settings.per); per.onchange = () => { settings.per = Number(per.value) || 20; saveSettings(); redraw(); }; }
 }
 $("btnSettings").onclick = () => openSheet(true);
 $("sheetWrap").onclick = (e) => { if (e.target === $("sheetWrap")) openSheet(false); };
 $("setDone").onclick = () => openSheet(false);
-$("setReset").onclick = () => { settings = { ...SET_DEFAULTS }; saveSettings(); renderSettingsUI(); };
+$("setReset").onclick = () => { settings = { ...SET_DEFAULTS }; saveSettings(); renderSettingsUI(); redraw(); };
 
 // ---- report a mistake ----------------------------------------------------
 let repReason = "";
