@@ -2689,6 +2689,12 @@ Deno.serve(async (req) => {
       return json({ ok: false, error: "bad json" }, 400);
     }
     const clip = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+    // A page older than v2 sends no offer context, so its report could not be
+    // acted on. Tell it to refresh instead of silently storing an empty row.
+    const clientV = Number(body?.v ?? 0);
+    if (!(clientV >= 2)) {
+      return json({ ok: false, error: "outdated", message_ar: "النسخة اللي عندك قديمة — حدّث الصفحة (اسحب لتحت) وجرّب تاني." }, 426);
+    }
     const reason = clip(body?.reason, 80);
     if (!reason) return json({ ok: false, error: "reason required" }, 400);
     const priceNum = Number(body?.price);
@@ -2701,6 +2707,10 @@ Deno.serve(async (req) => {
       store: clip(body?.store, 120) || null,
       gov: clip(body?.gov, 60) || null,
       page: clip(body?.page, 60) || null,
+      // The exact listing the person was looking at, when they reported one.
+      offer_url: clip(body?.offer_url, 400) || null,
+      offer_title: clip(body?.offer_title, 300) || null,
+      no_context: body?.no_context === true,
     };
     try {
       const r = await sb("nazra_reports", {
