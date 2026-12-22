@@ -2452,8 +2452,15 @@ async function priceRangeRaw(q: string, brand: string, model: string, typeAr: st
 }
 
 
+// Two spellings of the same search must land on the same cache row: trimming,
+// collapsing spaces and dropping tatweel/harakat changes nothing about what a
+// store is asked, only whether the answer is already here.
+function cacheNorm(s: string) {
+  return String(s ?? "").replace(/[\u0640\u064B-\u0652\u0670]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
 async function priceRange(q: string, brand: string, model: string, typeAr: string, catKeyHint = "") {
-  const key = `v103:price:${q}|${brand}|${model}|${typeAr}|${catKeyHint}`.toLowerCase();
+  const key = `v103:price:${cacheNorm(q)}|${cacheNorm(brand)}|${cacheNorm(model)}|${cacheNorm(typeAr)}|${catKeyHint}`;
   const hit = await cacheGet<Awaited<ReturnType<typeof priceRangeRaw>>>(key, PRICE_TTL_MS);
   if (hit) return hit;
   const fresh = await priceRangeRaw(q, brand, model, typeAr, catKeyHint);
