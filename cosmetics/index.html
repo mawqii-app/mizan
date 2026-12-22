@@ -2,26 +2,1346 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>مرايا اتنقلت</title>
-<link rel="canonical" href="https://mawqii-app.github.io/maraya/">
-<meta name="robots" content="noindex">
-<script>
-// مرايا moved out of ميزان's path: a PWA whose scope is /mizan/ was capturing
-// every page under it, so the two apps could not be installed separately.
-// The redirect keeps the query string (report tokens live there) and the hash.
-(function () {
-  var to = "/maraya/" + location.search + location.hash;
-  location.replace(to);
-})();
-</script>
-<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#fdf8f3;color:#3a2b2a;font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;text-align:center;padding:24px} a{color:#a83a56}</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fdf8f3">
+<link rel="manifest" href="/mizan/cosmetics/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/mizan/cosmetics/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مرايا">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>مرايا — صوّر المنتج واعرف سعره في مصر</title>
+<meta name="description" content="مستحضرات التجميل والعناية: اكتب اسم المنتج أو صوّره، واعرف نطاق سعره الحقيقي في مصر من متاجر مصرية، ولو السعر اللي البايع طالبه كويس ولا غالي ولا مشبوه.">
+<style>
+  :root{
+    /* مرايا: cream and blush, deep rose, muted gold. Text stays a warm near-black
+       so it holds contrast in sunlight. */
+    --bg:#fdf8f3; --bg2:#f7ece3; --card:#ffffff; --card2:#fdf6f1;
+    --line:#ecd9cf; --txt:#3a2b2a; --muted:#8a6f68; --fg:#3a2b2a;
+    --acc:#a83a56; --acc2:#c9666f; --warn:#8a6a1f; --bad:#a02c3c;
+    /* One accent, every state derived from it — the same component language as
+       ميزان, in this app's own colour. */
+    --acc-soft:rgba(168,58,86,.10); --acc-line:rgba(168,58,86,.32);
+    --acc-deep:#8f2f47; --surface:var(--soft2);
+    /* The same token set as ميزان, in this app's colour: radius, control height
+       and spacing are shared, so both apps read as one family. */
+    --surface-2:#fff; --radius-ctl:14px; --ctl-h:52px; --gap:8px;
+    --gold:#b08a4a;
+    --soft:#f7e9e2; --soft2:#fbf3ee;
+    --field:#ffffff; --ink:#ffffff; --bg-grad:#fbeadf; --bg-grad2:#f3e2d8;
+  }
+  /* The dark variant is the same token set with other values. Nothing else in
+     the app knows which theme is on. */
+  html[data-theme="dark"]{
+    --bg:#1a1315; --bg2:#221a1d; --card:#241a1d; --card2:#2a1e22;
+    --line:#3d2c31; --txt:#f7ede9; --fg:#f7ede9; --muted:#c0a7a3;
+    --acc:#d4768a; --acc2:#e39aa9; --acc-deep:#c05f74;
+    --acc-soft:rgba(212,118,138,.16); --acc-line:rgba(212,118,138,.42);
+    --warn:#d4b06a; --bad:#e07a86; --gold:#d4b06a;
+    --soft:#2a1e22; --soft2:#2a1e22; --surface:#2a1e22; --surface-2:#2a1e22;
+    --field:#2a1e22; --ink:#2a1015; --bg-grad:#2a1e22; --bg-grad2:#1a1315;
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(120% 80% at 50% 0%,var(--bg-grad) 0%,var(--bg) 55%,var(--bg-grad2) 100%);
+    color:var(--txt); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,"Helvetica Neue",Arial,sans-serif;
+    line-height:1.65; min-height:100vh; padding:0 0 40px; -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:560px;margin:0 auto;padding:0 16px}
+  header{padding:26px 0 10px;text-align:center}
+  .logo{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:26px;letter-spacing:-.5px}
+  .logo .dot{width:10px;height:10px;border-radius:50%;background:var(--acc);box-shadow:0 0 16px var(--acc)}
+  .tag{color:var(--muted);font-size:14px;margin:6px 0 0}
+  .card{background:linear-gradient(180deg,var(--card) 0%,var(--card2) 100%);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:14px 0}
+  .shoot{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+  button{font-family:inherit;font-size:16px;font-weight:700;border-radius:var(--radius-ctl);border:1px solid transparent;min-height:var(--ctl-h);padding:0 18px;cursor:pointer;transition:transform .15s,background .15s,border-color .15s,box-shadow .15s}
+  button:active{transform:scale(.985)}
+  .primary{background:var(--acc);color:var(--ink);font-size:17px}
+  .primary:hover{filter:brightness(1.05)}
+  .primary:active{background:var(--acc-deep)}
+  .ghost{background:var(--soft);color:var(--txt);border-color:var(--line)}
+  .tiny{font-size:12.5px;color:var(--muted);text-align:center;margin:10px 4px 0}
+  .preview{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--soft2)}
+  .preview img{display:block;width:100%;max-height:340px;object-fit:contain;background:var(--soft2)}
+  .badge{position:absolute;top:10px;inset-inline-start:10px;background:rgba(255,252,249,.92);border:1px solid var(--line);color:var(--txt);font-size:12px;padding:4px 10px;border-radius:999px}
+  h2{font-size:15px;margin:0 0 10px;color:var(--muted);font-weight:700;letter-spacing:.2px}
+  .kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .kv:last-child{border-bottom:0}
+  .kv b{font-weight:700;text-align:left;direction:ltr;unicode-bidi:plaintext}
+  .kv span{color:var(--muted);font-size:14px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+  .chip{font-size:12.5px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--muted)}
+  .chip.hi{color:#8a2f45;border-color:#f0cdd5;background:#fbe8ec}
+  .chip.md{color:#6b4f16;border-color:#e8d3a3;background:#fdf5e3}
+  .sign{padding:10px 0;border-bottom:1px dashed var(--line)}
+  .sign:last-child{border-bottom:0}
+  .sign .s{font-weight:700}
+  .sign .w{color:var(--muted);font-size:13.5px}
+  .price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .price .big{font-size:30px;font-weight:800;letter-spacing:-1px;color:var(--acc)}
+  .price .sep{color:var(--muted)}
+  .price .cur{font-size:13px;color:var(--muted)}
+  .bar{height:8px;border-radius:999px;background:var(--soft);margin:12px 0 4px;position:relative;overflow:hidden}
+  .bar i{position:absolute;inset-block:0;background:var(--acc);border-radius:999px}
+  .bar u{position:absolute;inset-block:-3px;width:2px;background:var(--acc);opacity:.85}
+  .offer{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--soft);text-decoration:none;color:inherit}
+  .offer:last-child{border-bottom:0}
+  .offer .store{font-size:11.5px;color:var(--muted);background:var(--soft);border:1px solid var(--line);padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .offer .t{flex:1;font-size:13.5px;line-height:1.45;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .offer .p{font-weight:800;white-space:nowrap;font-size:14.5px}
+  .offer .p small{display:block;font-weight:600;color:var(--muted);font-size:10.5px;text-align:left}
+  .check{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed var(--line);cursor:pointer}
+  .check:last-child{border-bottom:0}
+  .check input{appearance:none;width:22px;height:22px;flex:0 0 22px;border-radius:7px;border:2px solid var(--line);background:var(--field);margin-top:2px;position:relative;cursor:pointer}
+  .check input:checked{background:var(--acc);border-color:var(--acc)}
+  .check input:checked::after{content:"";position:absolute;inset-inline-start:6px;top:2px;width:6px;height:11px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+  .check span{font-size:14.5px}
+  .check input:checked + span{opacity:.55;text-decoration:line-through}
+  .note{border:1px solid #e2c98f;background:#fdf5e3;color:#6b4f16;border-radius:14px;padding:12px 14px;font-size:13.5px}
+  .note b{color:#8a6a1f}
+  .err{border:1px solid #ecc0c8;background:#fdeef0;color:#8a2f45;border-radius:14px;padding:12px 14px;font-size:14px}
+  .loader{display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 0}
+  .spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--soft);border-top-color:var(--acc);animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .steps{font-size:13.5px;color:var(--muted);text-align:center;min-height:22px}
+  footer{text-align:center;color:#9b8378;font-size:11.5px;margin-top:22px;line-height:1.7}
+  .hidden{display:none!important}
+  .row{display:flex;gap:10px}
+  .row > *{flex:1}
+  a{color:var(--acc2)}
+    /* Same chip geometry as ميزان: quiet surface, no border, accent only when chosen. */
+    button.cat{height:42px;padding:0 14px;border-radius:999px;border:1px solid transparent;background:var(--soft2);color:var(--fg);font-size:14px;font-weight:700;display:inline-flex;align-items:center}
+    button.cat.on{background:var(--acc-soft);border-color:var(--acc-line);color:var(--acc)}
+    /* The primary button sits in a flex row beside the input: it keeps its own
+       width, never squeezes the input to nothing, and never spills out of the card. */
+    .searchbar{display:flex;align-items:stretch;gap:0;margin-top:8px;border:1px solid var(--line);border-radius:14px;background:var(--field);overflow:hidden;transition:border-color .15s,box-shadow .15s}
+    .searchbar:focus-within{border-color:var(--acc-line);box-shadow:0 0 0 3px var(--acc-soft)}
+    .searchbar input{flex:1;min-width:0;border:0;background:transparent;padding:13px 14px;color:var(--fg);font:inherit;font-size:15px;outline:none}
+    .searchbar .primary{border-radius:0;padding:0 18px;font-size:clamp(14px,4.2vw,16px);white-space:nowrap;line-height:1.2}
+    /* Same chip grid as ميزان: three equal columns, one height, no overlap. */
+    .catgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+    .catgrid button.cat{width:100%;height:44px;padding:0 6px;justify-content:center;font-size:13.5px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    @media (max-width:380px){ .catgrid{gap:7px} .catgrid button.cat{font-size:12.5px;height:42px} }
+    /* settings */
+    .gear{position:absolute;inset-inline-end:14px;top:18px;width:40px;height:40px;border-radius:50%;
+      border:1px solid var(--line);background:var(--soft2);color:var(--acc);font-size:19px;line-height:1;
+      display:flex;align-items:center;justify-content:center;padding:0}
+    header{position:relative}
+    .sheetWrap{position:fixed;inset:0;background:rgba(58,43,42,.34);display:none;z-index:40}
+    .sheetWrap.open{display:block}
+    .sheet{position:absolute;inset-inline:0;bottom:0;max-height:86vh;overflow:auto;background:var(--card);
+      border-radius:22px 22px 0 0;border-top:1px solid var(--line);padding:16px 16px 26px;
+      box-shadow:0 -12px 40px rgba(58,43,42,.18)}
+    .sheet h3{margin:0 0 4px;font-size:17px;color:var(--txt)}
+    .sheet .sub{color:var(--muted);font-size:12.5px;margin:0 0 12px}
+    .srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px dashed var(--line)}
+    .srow:last-of-type{border-bottom:0}
+    .srow > span{font-size:14.5px}
+    .srow select{font:inherit;font-size:14px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--soft2);color:var(--txt);max-width:52%}
+    .seg{display:flex;gap:6px}
+    .seg button{font-size:13px;font-weight:700;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft2);color:var(--muted)}
+    .seg button.on{background:var(--acc);border-color:var(--acc);color:var(--ink)}
+    .cats{display:flex;flex-wrap:wrap;gap:8px;padding:6px 0 2px}
+    .cats label{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;border:1px solid var(--line);
+      background:var(--soft2);border-radius:999px;padding:6px 12px;color:var(--txt)}
+    .cats input{accent-color:var(--acc);width:16px;height:16px;margin:0}
+    .trial{display:block;margin:2px auto 0;background:none;border:0;font:inherit;font-size:12.5px;
+      font-weight:700;color:var(--gold);padding:2px 6px;text-decoration:underline;text-underline-offset:3px}
+    .adminbox{margin-top:6px}
+    .adminbox input{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);
+      background:var(--field);color:var(--fg);font:inherit;font-size:15px;letter-spacing:1px;text-align:center}
+    .arep{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
+    .arep .r1{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:13px}
+    .arep .rr{background:var(--acc);color:var(--ink);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700}
+    .arep .k{color:var(--muted);font-size:12px}
+    .owrap{display:flex;align-items:stretch;gap:6px;margin-top:6px}
+    .owrap .offer{flex:1;min-width:0}
+    .orep{flex:0 0 auto;font-size:11.5px;font-weight:700;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);min-height:0}
+    .arep .nt{margin-top:6px;font-size:12.5px;line-height:1.6}
+    .rep{font-size:13px;font-weight:700;color:var(--acc);background:var(--soft2);border:1px solid var(--line);
+      border-radius:10px;padding:8px 14px;width:100%}
+    .chipbtn{font-size:13.5px;font-weight:700;padding:8px 14px;border-radius:999px;border:1px solid var(--line);
+      background:var(--soft2);color:var(--txt)}
+    .chipbtn.on{background:var(--acc-soft);border-color:var(--acc-line);color:var(--acc)}
+    .ws{display:inline-block;margin-inline-start:6px;font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:999px;
+      background:#fdf5e3;color:#6b4f16;border:1px solid #e8d3a3}
+    .sheet .actions{display:flex;gap:8px;margin-top:14px}
+    .sheet .actions button{flex:1;padding:13px;border-radius:12px;font-size:15px}
+    .reset{background:var(--soft);color:var(--acc);border:1px solid var(--line);font-weight:700}
+    .done{background:var(--acc);color:var(--ink);font-weight:800;border:0}
+    @media (max-width:380px){
+      .row{gap:8px}
+      #btnLookup{padding:12px 14px}
+      .card{padding:14px}
+    }
+</style>
 </head>
 <body>
-<div>
-  <p>مرايا بقت على عنوان جديد.</p>
-  <p><a href="/maraya/">افتح مرايا</a></p>
+<div class="wrap">
+  <header>
+    <button class="gear" id="btnSettings" aria-label="الإعدادات" title="الإعدادات">⚙</button>
+    <div class="logo"><span class="dot"></span> مرايا</div>
+    <button class="trial" id="btnTrial" aria-label="بلاغات مرايا">نسخة تجريبية</button>
+    <p class="tag">شامبو، كريم، مكياج، عطر — اعرف سعره الحقيقي في مصر قبل ما تدفع</p>
+    <p class="tiny hidden" id="remainLine" style="margin-top:4px"></p>
+  </header>
+
+  <div class="sheetWrap" id="adminWrap">
+    <div class="sheet" role="dialog" aria-label="بلاغات مرايا">
+      <h3>بلاغات مرايا</h3>
+      <p class="sub" id="adminSub">اكتب الكود اللي معاك، وهتشوف البلاغات اللي وصلت من التطبيق.</p>
+
+      <div class="adminbox" id="adminGate">
+        <input id="adminCode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="الكود">
+        <p class="tiny hidden" id="adminMsg" style="text-align:start;margin:8px 0 0"></p>
+      </div>
+
+      <div id="adminList" class="hidden"></div>
+
+      <div class="actions">
+        <button class="reset" id="adminLock">اقفل</button>
+        <button class="done" id="adminRefresh">حدّث</button>
+        <button class="done" id="adminOpen">افتح</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheetWrap" id="reportWrap">
+    <div class="sheet" role="dialog" aria-label="بلّغ عن غلط">
+      <h3>فيه غلط؟</h3>
+      <p class="sub">اختار السبب، وزوّد سطر لو حبيت. بناخد بيانات النتيجة اللي قدامك معانا، مش بنطلب منك حاجة عنك.</p>
+      <p class="tiny hidden" id="repWhat" style="text-align:start;margin:0 0 8px;color:var(--txt)"></p>
+      <div class="cats" id="repReasons">
+        <button class="chipbtn" data-reason="السعر غلط">السعر غلط</button>
+        <button class="chipbtn" data-reason="المنتج مش هو">المنتج مش هو</button>
+        <button class="chipbtn" data-reason="المحل مش بيرد">المحل مش بيرد</button>
+        <button class="chipbtn" data-reason="حاجة تانية">حاجة تانية</button>
+      </div>
+      <textarea id="repNote" rows="3" placeholder="لو حبيت توضح أكتر (اختياري)" style="width:100%;margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--fg);font:inherit;font-size:14px"></textarea>
+      <p class="tiny hidden" id="repMsg" style="text-align:start;margin:8px 0 0"></p>
+      <div class="actions">
+        <button class="reset" id="repClose">إلغاء</button>
+        <button class="done" id="repSend">ابعت</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheetWrap" id="sheetWrap">
+    <div class="sheet" role="dialog" aria-label="الإعدادات">
+      <h3>الإعدادات</h3>
+      <p class="sub">كل حاجة هنا بتتغير في النتايج على طول وبتتحفظ على الجهاز.</p>
+
+      <div class="srow"><span>المحافظة الافتراضية</span>
+        <select id="setGov"><option value="">كل المحافظات</option></select>
+      </div>
+
+      <div class="srow" style="display:block"><span>الأقسام الظاهرة</span>
+        <div class="cats" id="setCats"></div>
+      </div>
+
+      <div class="srow"><span>المظهر</span>
+        <div class="seg" id="setTheme">
+          <button data-theme="light">فاتح</button>
+          <button data-theme="dark">غامق</button>
+        </div>
+      </div>
+      <div class="srow"><span>ترتيب العروض</span>
+        <div class="seg" id="setSort">
+          <button data-sort="cheap">الأرخص</button>
+          <button data-sort="offers">أكتر عروض</button>
+        </div>
+      </div>
+
+      <div class="srow"><span>عدد العروض المعروضة</span>
+        <select id="setPer"><option value="10">10</option><option value="20">20</option><option value="50">50</option></select>
+      </div>
+
+      <div class="actions">
+        <button class="reset" id="setReset">استعادة الافتراضي</button>
+        <button class="done" id="setDone">تم</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="lookupCard">
+    <h2>عندك اسم المنتج؟ اكتبه واعرف السعر على طول</h2>
+    <div class="searchbar">
+      <input id="lkQ" type="text" placeholder="مثال: شامبو هيد اند شولدرز">
+      <button class="primary" id="btnLookup">السعر</button>
+    </div>
+    <p class="tiny hidden" id="btnHint" style="color:#a02c3c;margin-top:6px"></p>
+    <div class="catgrid" id="lkCatRow">
+      <button class="cat" data-cat="haircare">شامبو وعناية بالشعر</button>
+      <button class="cat" data-cat="skincare">عناية بالبشرة</button>
+      <button class="cat" data-cat="makeup">مكياج</button>
+      <button class="cat" data-cat="perfume">عطر</button>
+      <button class="cat" data-cat="personalcare">عناية شخصية</button>
+    </div>
+    <p class="tiny hidden" id="catHint" style="color:#a02c3c;margin-top:6px">اختار نوع المنتج الأول — من غير النوع الأرقام بتتخلط مع منتجات تانية من نفس البراند.</p>
+    <input type="hidden" id="lkCat" value="">
+    <p class="tiny">البحث بالاسم مش بياخد من حد التحليل اليومي. لو كتبت البراند بس، هنعرض نطاق البراند كله. الصورة اختيارية — لو معاك المنتج صوّره وهنقرا الملصق.</p>
+  </div>
+
+  <div class="card" id="shootCard">
+    <div class="shoot">
+      <button class="primary" id="btnCam">📷 صوّر المنتج</button>
+      <button class="ghost" id="btnUp">ارفع صورة من الجهاز</button>
+    </div>
+    <p class="tiny">صوّر المنتج لوحده في نور كويس، وقرب على التفاصيل واللوجو والملصقات. ولو فيه باركود، خليه واضح في الصورة وهنقراه من غير تحليل ذكاء اصطناعي.</p>
+    <input id="fileCam" type="file" accept="image/*" capture="environment" class="hidden">
+    <input id="fileUp" type="file" accept="image/*" class="hidden">
+  </div>
+
+  <div class="card hidden" id="previewCard">
+    <div class="preview">
+      <img id="preview" alt="صورة المنتج">
+      <div class="badge" id="previewNote">جاهزة للتحليل</div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="primary" id="btnGo">حلّل الصورة</button>
+      <button class="ghost" id="btnReset">صورة تانية</button>
+    </div>
+  </div>
+
+  <div class="card hidden" id="loadCard">
+    <div class="loader">
+      <div class="spin"></div>
+      <div class="steps" id="stepText">بنجهّز الصورة…</div>
+      <div class="tiny" id="stepClock" style="margin-top:6px;min-height:1.2em"></div>
+    </div>
+  </div>
+
+  <div class="card hidden" id="errCard">
+    <div class="err" id="errText"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="ghost" id="btnRetry">جرّب تاني</button>
+    </div>
+  </div>
+
+  <div id="results" class="hidden">
+
+    <div class="card">
+      <h2>اللي شايفه في الصورة</h2>
+      <div class="kv"><span>نوع المنتج</span><b id="rType">—</b></div>
+      <div class="kv"><span>البراند المتوقع</span><b id="rBrand">—</b></div>
+      <div class="kv"><span>الموديل</span><b id="rModel">—</b></div>
+      <div class="kv"><span>ثقة القراءة</span><b id="rConf">—</b></div>
+      <div class="kv hidden" id="rBarcodeRow"><span>الباركود</span><b id="rBarcode">—</b></div>
+      <p id="rSummary" style="color:var(--muted);font-size:14px;margin:10px 0 0"></p>
+    </div>
+
+    <div class="card" id="signsCard">
+      <h2>علامات شبهة ظاهرة في الصورة</h2>
+      <div id="rSigns"></div>
+      <p class="tiny" style="text-align:start">دي حاجات <b>تحتاج تتأكد منها بنفسك</b>، ومش دليل إن المنتج تقليد.</p>
+    </div>
+
+    <div class="card" id="priceCard">
+      <h2 id="priceHead">نطاق السعر الغالب في مصر (جنيه)</h2>
+      <p class="tiny" id="rLevel" style="text-align:start;margin:0 0 8px"></p>
+      <div class="price">
+        <span class="big" id="rMin">—</span>
+        <span class="sep">إلى</span>
+        <span class="big" id="rMax">—</span>
+        <span class="cur" id="rCount"></span>
+      </div>
+      <div class="bar"><i id="barFill"></i><u id="barMedian"></u></div>
+      <p class="tiny" id="rMedianLine" style="text-align:start;margin:8px 0 0">الوسيط <b id="rMedian"></b> جنيه · النطاق ده بيغطي نص العروض المطابقة (بين الربع الأول والربع التالت).</p>
+      <div id="rCheapest" style="margin-top:10px"></div>
+      <div id="rStores" style="margin-top:8px"></div>
+      <div class="kv" style="margin-top:10px;align-items:center;gap:8px">
+        <label for="govSel" style="font-size:13px">بيوصّل لمحافظة</label>
+        <select id="govSel" style="font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)">
+          <option value="">كل المحافظات</option>
+        </select>
+      </div>
+      <p class="tiny" id="rGovNote" style="text-align:start;margin:4px 0 0"></p>
+      <p class="tiny" style="text-align:start;margin-top:6px" id="rFiltered"></p>
+      <p class="tiny" style="text-align:start;margin-top:6px" id="rModelRange"></p>
+      <div id="rOffers" style="margin-top:8px"></div>
+      <p class="tiny" id="rMore" style="text-align:start;margin:6px 0 0"></p>
+      <p class="tiny hidden" id="rWholesaleNote" style="text-align:start;margin:4px 0 0;color:var(--gold)">جملة = سعر تاجر، مش سعر تجزئة. أسعار الجملة مش داخلة في النطاق اللي فوق.</p>
+      <p class="tiny hidden" id="rWholesaleOnly" style="text-align:start;margin:4px 0 0;color:var(--acc);font-weight:700">النتايج دي أسعار جملة بس، مفيش سعر تجزئة في الاستعلام ده — فمفيش نطاق سوقي نعرضه.</p>
+      <div id="rDirectory" style="margin-top:14px"></div>
+      <button class="rep" id="btnReportCard" style="margin-top:12px">فيه غلط؟ قولنا</button>
+      <p class="tiny" style="text-align:start;margin-top:12px">أسعار من نون وأمازون مصر لحظة التحليل. بتتغير كل يوم — افتح اللينك وشوف السعر الحالي.</p>
+    </div>
+
+    <div class="card" id="priceCheckCard">
+      <h2>السعر اللي صاحبه طالبه — يستاهل؟</h2>
+      <div class="row" style="margin-top:8px">
+        <div class="searchbar" style="margin-top:0">
+          <input id="pcPrice" type="number" inputmode="numeric" placeholder="مثال: 2500">
+          <button class="primary" id="btnVerdict">قيّم السعر</button>
+        </div>
+      </div>
+      <div id="pcOut" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <h2>قبل ما تدفع — قائمة فحص</h2>
+      <div id="rCheck"></div>
+    </div>
+
+    <div class="card">
+      <div class="note">
+        <b>مهم:</b> ده تقدير آلي من صورة واحدة، مش حكم على الأصالة. مفيش أداة تقدر تقول «دي أصلية» أو «دي تقليد» من صورة بثقة — الأداة دي بتوريك علامات وقائمة تتأكد منها، والقرار النهائي ليك وللمحل اللي بتشتري منه.
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:4px">
+      <button class="primary" id="btnAgain">صوّر منتج تاني</button>
+    </div>
+  </div>
+
+  <footer>
+    <button id="btnInstall" hidden style="margin-top:10px;font:inherit;font-size:13px;font-weight:700;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--soft2);color:var(--acc)">ثبّت التطبيق</button>
+    <button class="rep" id="btnReportFoot" style="margin-bottom:8px">فيه غلط؟</button>
+    مرايا · مستحضرات التجميل والعناية · أسعار من متاجر مصرية<br>
+    <span id="metaLine"></span>
+  </footer>
 </div>
-<noscript><p><a href="/maraya/">مرايا</a></p></noscript>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js">renderSettingsUI();
+applySettingsEverywhere();
+</script>
+<script>
+const API = "https://pkdsiomjoznclkoudxfh.supabase.co/functions/v1/mizan";
+const DID = (() => {
+  try {
+    let v = localStorage.getItem("mizan_did");
+    if (!v) {
+      v = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2));
+      localStorage.setItem("mizan_did", v);
+    }
+    return v;
+  } catch (e) { return "anon"; }
+})();
+function showRemaining(data) {
+  const m = data && data.meta;
+  const el = document.getElementById("remainLine");
+  if (!el || !m || typeof m.remaining !== "number") return;
+  el.textContent = `فاضل النهارده ${m.remaining} تحليل من ${m.limit}`;
+  el.classList.remove("hidden");
+}
+const $ = (id) => document.getElementById(id);
+let currentImage = null;
+let currentBarcode = null;
+
+const STEPS = [
+  "ببص على الصورة…",
+  "بحدد نوع المنتج والبراند…",
+  "بدور على أسعار في مصر…",
+  "برتب النتائج…"
+];
+let stepTimer = null, tickTimer = null, startedAt = 0;
+
+function showStep(i){
+  $("stepText").textContent = STEPS[Math.min(i, STEPS.length - 1)];
+}
+
+function setStep(text){ $("stepText").textContent = text; }
+// A wait is only honest if every line is tied to a stage that has actually
+// started: the photo is being prepared, the label is being read, the request is
+// out (the model reads the photo AND the stores are searched inside that one
+// request, so they cannot be announced as two stages), the answer is drawn.
+// No invented stages, and the line under it is the real elapsed time.
+function stage(text){
+  setStep(text);
+  const el = $("stepClock");
+  if (el) el.textContent = "";
+}
+function startClock(){
+  if (tickTimer) clearInterval(tickTimer);
+  startedAt = Date.now();
+  const el = $("stepClock");
+  if (!el) return;
+  el.textContent = "";
+  tickTimer = setInterval(() => {
+    const s = Math.floor((Date.now() - startedAt) / 1000);
+    el.textContent = s >= 1 ? s + " ثانية" : "";
+  }, 500);
+}
+function startLoading(){
+  $("loadCard").classList.remove("hidden");
+  $("errCard").classList.add("hidden");
+  $("results").classList.add("hidden");
+  stage("بنجهّز الصورة…");
+  startClock();
+}
+function stopLoading(){
+  if (stepTimer) { clearInterval(stepTimer); stepTimer = null; }
+  if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+  $("loadCard").classList.add("hidden");
+}
+function fail(msg){
+  stopLoading();
+  $("errText").textContent = msg;
+  $("errCard").classList.remove("hidden");
+}
+
+async function compress(file){
+  const dataUrl = await new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(fr.result);
+    fr.onerror = rej;
+    fr.readAsDataURL(file);
+  });
+  const img = await new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = rej;
+    im.src = dataUrl;
+  });
+  const max = 768;
+  const scale = Math.min(1, max / Math.max(img.width, img.height));
+  const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const ctx = c.getContext("2d");
+  ctx.drawImage(img, 0, 0, w, h);
+  return c.toDataURL("image/jpeg", 0.72);
+}
+
+async function pickFile(input){
+  const f = input.files && input.files[0];
+  if (!f) return;
+  $("previewNote").textContent = "بجهز الصورة…";
+  $("previewCard").classList.remove("hidden");
+  try {
+    currentBarcode = await detectBarcode(f);
+    currentImage = await compress(f);
+    $("preview").src = currentImage;
+    $("previewNote").textContent = currentBarcode ? `باركود: ${currentBarcode}` : "جاهزة للتحليل";
+  } catch (e) {
+    fail("مش قادر أقرا الصورة دي. جرّب صورة تانية.");
+  }
+  input.value = "";
+}
+
+function reset(){
+  window.__ocr = null;
+  lastPrices = null;
+  currentImage = null;
+  currentBarcode = null;
+  $("previewCard").classList.add("hidden");
+  $("results").classList.add("hidden");
+  $("errCard").classList.add("hidden");
+  $("shootCard").classList.remove("hidden");
+}
+
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+const egp = (n) => new Intl.NumberFormat("en-EG").format(Math.round(n));
+
+const GOVS = ["القاهرة","الجيزة","الإسكندرية","القليوبية","الشرقية","الدقهلية","الغربية","المنوفية","البحيرة","كفر الشيخ","دمياط","بورسعيد","الإسماعيلية","السويس","شمال سيناء","جنوب سيناء","الفيوم","بني سويف","المنيا","أسيوط","سوهاج","قنا","الأقصر","أسوان","البحر الأحمر","الوادي الجديد","مطروح"];
+
+function fillGovs() {
+  const sel = $("govSel");
+  if (!sel || sel.options.length > 1) return;
+  for (const g of GOVS) {
+    const o = document.createElement("option");
+    o.value = g;
+    o.textContent = g;
+    sel.appendChild(o);
+  }
+  sel.onchange = () => applyGov(lastPrices);
+}
+
+// A store that ships nationwide serves every governorate; a local shop serves
+// its own only. The headline range above stays nationwide either way, so the
+// filter can never make the number look like it covers less than it does.
+function applyGov(p) {
+  lastPrices = p;
+  if (!p) return;
+  fillGovs();
+  const sel = $("govSel");
+  const gov = sel ? sel.value : "";
+  const govOf = new Map();
+  for (const st of (p.by_store || [])) govOf.set(st.store, st.gov || "كل مصر");
+  const visible = (store) => {
+    const g = govOf.get(store) || "كل مصر";
+    if (!gov) return true;
+    return g === "كل مصر" || g === gov;
+  };
+  const rows = document.querySelectorAll("#rStores .kv, #rOffers .offer");
+  for (const el of rows) {
+    if (!el.dataset.store) {
+      const sp = el.querySelector(".store") || el.querySelector("span");
+      el.dataset.store = sp ? sp.textContent.trim() : "";
+    }
+    el.style.display = visible(el.dataset.store) ? "" : "none";
+  }
+  const note = $("rGovNote");
+  if (note) {
+    note.textContent = !gov
+      ? "اختار محافظتك تشوف المتاجر اللي بتوصّلها بس. النطاق فوق لكل مصر."
+      : "المتاجر اللي بتوصّل " + gov + "، ومعاها المتاجر اللي بتوصّل كل مصر. النطاق فوق لكل مصر.";
+  }
+}
+
+function renderDirectory(p) {
+  const box = $("rDirectory");
+  if (!box) return;
+  const rows = p.directory || [];
+  if (!rows.length) { box.innerHTML = ""; return; }
+  box.innerHTML =
+    `<div style="font-size:13px;color:var(--muted);margin-bottom:6px">${esc(p.directory_ar || "دليل صيدليات")}</div>` +
+    rows.map((d) => `<div class="kv"><span>${esc(d.name)} <span style="color:var(--muted);font-weight:600">· ${esc(d.area)}</span></span>` +
+      (d.phone ? `<a href="tel:${esc(d.phone)}" style="font-weight:700">${esc(d.phone)}</a>` : `<span style="color:var(--muted);font-size:12.5px">من غير رقم</span>`) +
+      `</div>`).join("") +
+    `<div class="tiny" style="margin-top:6px">دول صيدليات ومحلات محلية في دمياط من غير أسعار أونلاين. الأرقام اللي مكتوبة من مواقعهم نفسها — اتصل تسأل عن التوفر والسعر.</div>`;
+}
+
+function render(data){
+  lastData = data;
+  const a = data.analysis || {};
+  const p = applySettingsToPrices(data.prices || {});
+  $("rType").textContent = a.product_type_ar || "—";
+  $("rBrand").textContent = a.brand_guess || "مش واضح";
+  $("rModel").textContent = a.model_pinned
+    ? a.model_guess
+    : (a.model_guess ? `${a.model_guess} (مش متأكد)` : "مش واضح");
+  $("rConf").textContent = a.brand_confidence === "high" ? "عالية" : a.brand_confidence === "medium" ? "متوسطة" : "منخفضة";
+  $("rSummary").textContent = a.summary_ar || "";
+  if (a.barcode) {
+    $("rBarcodeRow").classList.remove("hidden");
+    $("rBarcode").textContent = a.barcode;
+  } else {
+    $("rBarcodeRow").classList.add("hidden");
+  }
+
+  const signs = a.visible_signs || [];
+  if (!signs.length) {
+    $("signsCard").classList.add("hidden");
+  } else {
+    $("signsCard").classList.remove("hidden");
+    $("rSigns").innerHTML = signs.map((s) => {
+      const sev = s.severity === "high" ? "hi" : s.severity === "medium" ? "md" : "";
+      const label = s.severity === "high" ? "خطير لو اتأكد" : s.severity === "medium" ? "يستاهل تشوفه" : "ملاحظة";
+      return `<div class="sign"><div class="s">${esc(s.sign)} <span class="chip ${sev}">${label}</span></div><div class="w">${esc(s.why || "")}</div></div>`;
+    }).join("");
+  }
+
+  if (p.low && p.high) {
+    $("priceCard").classList.remove("hidden");
+    const brandLevel = p.level === "brand";
+    $("priceHead").textContent = brandLevel
+      ? "نطاق سعري تقريبي في مصر (جنيه)"
+      : "نطاق السعر الغالب في مصر (جنيه)";
+    const notes = [];
+    if (brandLevel) notes.push(`<span class="chip">تقدير على مستوى البراند</span> ${esc(p.label_ar || "النطاق ده على مستوى البراند، الموديل مش متأكد منه")}`);
+    if (p.store_note_ar) notes.push(`<span class="chip">فرق كبير بين المتاجر</span> ${esc(p.store_note_ar)}`);
+    if (p.seller_note_ar) notes.push(`<span class="chip">بائع إضافي</span> ${esc(p.seller_note_ar)}`);
+    if (p.category_note_ar) notes.push(`<span class="chip">نوع واحد</span> ${esc(p.category_note_ar)}`);
+    if (p.partial_ar) notes.push(`<span class="chip" style="background:#fdf0d6;color:#6b4f16">نطاق جزئي</span> ${esc(p.partial_ar)}`);
+    if (p.unreachable_ar) notes.push(`<span class="chip">متاجر مش متاحة</span> ${esc(p.unreachable_ar)}`);
+    if (p.price_sanity_ar) notes.push(`<span class="chip" style="background:#fbe3e6;color:#8a2f45">سعر أقل من السوق</span> ${esc(p.price_sanity_ar)}`);
+    if (window.__ocr) {
+      notes.unshift(`<span class="chip" style="background:#e9f4ec;color:#2f6b45">الموديل من الملصق</span> قارئ الملصق طلع <b>${esc(window.__ocr.model)}</b>${window.__ocr.brand ? " · " + esc(window.__ocr.brand) : ""}، فبحثنا بالسعر على طول من غير تحليل صورة.`);
+    }
+    $("rLevel").innerHTML = notes.join("<br>");
+    $("rMin").textContent = egp(p.low);
+    $("rMax").textContent = egp(p.high);
+    $("rCount").textContent = p.count ? `من ${p.count} عرض مطابق${p.main_store ? " · " + p.main_store : ""}` : "";
+    $("rMedian").textContent = p.median ? egp(p.median) : "—";
+    const mlShow = $("rMedianLine");
+    if (mlShow) mlShow.classList.toggle("hidden", !p.median);
+    if (p.median && p.high > p.low) {
+      const pos = Math.max(0, Math.min(100, ((p.median - p.low) / (p.high - p.low)) * 100));
+      $("barMedian").style.insetInlineStart = pos + "%";
+    }
+    $("barFill").style.insetInlineStart = "0";
+    $("barFill").style.insetInlineEnd = "0";
+
+    lastPrices = p;
+    renderVerdict(null);
+
+    const c = p.cheapest;
+    $("rCheapest").innerHTML = c
+      ? `<div style="font-size:13px;color:var(--muted);margin-bottom:4px">أرخص عرض</div>
+         <a class="offer" href="${esc(c.url)}" target="_blank" rel="noopener">
+           <span class="store">${esc(c.store)}</span>
+           <span class="t">${esc(c.title)}</span>
+           <span class="p">${egp(c.price)}<small>جنيه</small></span>
+         </a>
+         <div class="tiny" style="margin-top:6px">ده أرخص سعر لقيناه لعرض واحد، وبيبقى أقل من بداية النطاق لأن النطاق بيغطي نص العروض في النص.</div>`
+      : "";
+
+    const spec = p.specialist_stores || [];
+    const specHtml = spec.map((st) => `<div class="kv" style="margin-top:6px"><span>${esc(st.store)} <span class="chip" style="font-size:11px">متجر متخصص — سعر أعلى</span></span><b>${egp(st.low)} – ${egp(st.high)} <span style="color:var(--muted);font-weight:600">(${st.count})</span></b></div>`).join("");
+    const stores = p.by_store || [];
+    $("rStores").innerHTML = stores.length > 1
+      ? stores.map((st) => `<div class="kv"><span>${esc(st.store)}</span><b>${egp(st.low)} – ${egp(st.high)} <span style="color:var(--muted);font-weight:600">(${st.count}${typeof st.first_party === "number" ? ` · ${st.first_party} من المتجر` : ""})</span></b></div>`).join("")
+      : "";
+    $("rStores").innerHTML += specHtml;
+
+    $("rFiltered").textContent = p.total
+      ? `اتفحص ${p.total} عرض، دخل منهم ${p.count} مطابق بعد استبعاد ${p.dropped} (قطع غيار وأكسسوارات أو موديل مختلف).`
+      : "";
+
+    const mr = p.model_range;
+    $("rModelRange").innerHTML = mr && mr.low && mr.high
+      ? `لو الموديل اللي في الصورة اتأكد، كان النطاق هيبقى <b>${egp(mr.low)} – ${egp(mr.high)}</b> جنيه (${mr.count} عرض). الفرق الكبير بين الرقمين معناه إن قراءة الموديل من الصورة مش مضمونة، فبنعرض نطاق البراند كله.`
+      : "";
+
+    const sellerLabel = (o) => {
+      const t = o.seller_type;
+      const name = o.seller ? esc(o.seller) : "بائع مش معروف";
+      const kind = t === "first_party" ? "المتجر نفسه" : t === "marketplace" ? "بائع على المتجر" : "بائع مش معروف";
+      const rate = typeof o.seller_rating === "number" ? ` · تقييم ${o.seller_rating}${o.seller_ratings ? ` (${o.seller_ratings})` : ""}` : "";
+      return `${name} · ${kind}${rate}`;
+    };
+    const bundleLabel = (o) => {
+      const bits = [];
+      if (o.bundle_qty > 1 && o.unit_price) {
+        bits.push(`عرض ${o.bundle_qty} بسعر واحد: العلبة ${egp(o.price)} جنيه، يعني ${egp(o.unit_price)} جنيه للوحدة`);
+      }
+      if (o.was_price && o.was_price > o.price) {
+        const pct = Math.round((1 - o.price / o.was_price) * 100);
+        bits.push(`كان ${egp(o.was_price)} (خصم ${pct}%)`);
+      }
+      if (o.updated_at) bits.push(`آخر تحديث: ${esc(o.updated_at)}`);
+      return bits.length ? `<br><small style="color:var(--good)">${bits.join(" · ")}</small>` : "";
+    };
+    $("rOffers").innerHTML = (p.offers || []).map((o) => {
+      const perUnit = o.bundle_qty > 1 && o.unit_price ? o.unit_price : o.price;
+      return `
+      <a class="offer" href="${esc(o.url)}" target="_blank" rel="noopener">
+        <span class="store">${esc(o.store)}${o.wholesale ? ' <span class="ws">جملة</span>' : ""}</span>
+        <span class="t">${esc(o.title)}<br><small style="color:var(--muted)">${sellerLabel(o)}</small>${bundleLabel(o)}</span>
+        <span class="p">${egp(perUnit)}<small>جنيه${o.bundle_qty > 1 && o.unit_price ? " / وحدة" : ""}</small></span>
+      </a>`;
+    }).join("");
+  } else {
+    $("priceCard").classList.remove("hidden");
+    $("rMin").textContent = "—";
+    $("rMax").textContent = "—";
+    $("rMedian").textContent = "—";
+    const ml = $("rMedianLine");
+    if (ml) ml.classList.add("hidden");
+    $("rCount").textContent = "";
+    $("rCheapest").innerHTML = "";
+    const stores = p.by_store || [];
+    $("rStores").innerHTML = stores.length > 1
+      ? stores.map((st) => `<div class="kv"><span>${esc(st.store)}</span><b>${egp(st.low)} – ${egp(st.high)} <span style="color:var(--muted);font-weight:600">(${st.count}${typeof st.first_party === "number" ? ` · ${st.first_party} من المتجر` : ""})</span></b></div>`).join("")
+      : "";
+
+    $("rFiltered").textContent = p.unavailable
+      ? (p.unavailable_ar || "الأسعار مش متاحة دلوقتي، جرّب تاني بعد دقيقة")
+      : (p.total ? `اتفحص ${p.total} عرض ومفيش عرض مطابق للموديل ده.` : "");
+    $("rModelRange").textContent = "";
+    $("priceHead").textContent = p.unavailable ? "السعر في مصر (جنيه)" : "نطاق السعر الغالب في مصر (جنيه)";
+    $("rLevel").innerHTML = p.unavailable
+      ? `<span class="chip">محتاج إعادة محاولة</span> ${esc(p.unavailable_ar || "الأسعار مش متاحة دلوقتي، جرّب تاني بعد دقيقة")}`
+      : "";
+    $("rOffers").innerHTML = (p.offers && p.offers.length)
+      ? p.offers.map((o, i) => {
+          const perUnit = o.bundle_qty > 1 && o.unit_price ? o.unit_price : o.price;
+          return `
+      <div class="owrap">
+        <a class="offer" href="${esc(o.url)}" target="_blank" rel="noopener">
+          <span class="store">${esc(o.store)}${o.wholesale ? ' <span class="ws">جملة</span>' : ""}</span>
+          <span class="t">${esc(o.title)}</span>
+          <span class="p">${egp(perUnit)}<small>جنيه</small></span>
+        </a>
+        <button class="orep" data-i="${i}" title="فيه غلط في العرض ده؟">غلط؟</button>
+      </div>`;
+        }).join("")
+      : `<p class="tiny" style="text-align:start">مفيش عروض مطابقة على نون أو أمازون مصر للاستعلام ده. جرّب تصور البراند أو الموديل بوضوح، أو دوّر يدوي: <a href="https://www.noon.com/egypt-en/search/?q=${encodeURIComponent(a.search_query || a.product_type_ar || "")}" target="_blank" rel="noopener">نون</a> · <a href="https://www.amazon.eg/s?k=${encodeURIComponent(a.search_query || a.product_type_ar || "")}" target="_blank" rel="noopener">أمازون</a></p>`;
+  }
+
+  renderDirectory(p);
+  applyGov(p);
+  // The saved default governorate applies to a fresh card unless the user has
+  // already picked one on this screen.
+  const gsel = $("govSel");
+  if (settings.gov && gsel && gsel.options.length > 1 && !gsel.value) {
+    gsel.value = settings.gov;
+    applyGov(lastPrices);
+  }
+  const wsNote = $("rWholesaleNote");
+  if (wsNote) wsNote.classList.toggle("hidden", !(p.wholesale_count > 0));
+  const wsOnly = $("rWholesaleOnly");
+  if (wsOnly) wsOnly.classList.toggle("hidden", !p.wholesale_only);
+  const more = $("rMore");
+  if (more) {
+    const shown = (p.offers || []).length;
+    const all = typeof p.offersTotal === "number" ? p.offersTotal : shown;
+    more.textContent = all > shown ? `بتشوف أول ${shown} عرض من ${all}. غيّر العدد من الإعدادات ⚙` : "";
+  }
+
+  $("rCheck").innerHTML = (data.checklist || []).map((c, i) => `
+    <label class="check"><input type="checkbox" id="c${i}"><span>${esc(c)}</span></label>`).join("");
+
+  const m = data.meta || {};
+  $("metaLine").textContent = `اتحللت ${new Date().toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" })}${m.ms ? " · " + Math.round(m.ms / 1000) + " ثانية" : ""}`;
+}
+
+async function detectBarcode(file){
+  try {
+    if ("BarcodeDetector" in window) {
+      const fmts = (BarcodeDetector.getSupportedFormats ? await BarcodeDetector.getSupportedFormats() : []) || [];
+      const want = ["ean_13","ean_8","upc_a","upc_e","code_128","itf"].filter((f) => fmts.includes(f));
+      if (want.length) {
+        const det = new BarcodeDetector({ formats: want });
+        const bmp = await createImageBitmap(file);
+        const res = await det.detect(bmp);
+        if (res && res.length) return res[0].rawValue;
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+
+// ---------- label OCR: read a model number before spending a vision call ----------
+const OCR_BRANDS = ["CASIO","SAMSUNG","APPLE","IPHONE","JBL","XIAOMI","ORAIMO","HUAWEI","HONOR","OPPO","REALME","INFINIX","TECNO","LENOVO","HP","DELL","ASUS","ACER","TOSHIBA","PHILIPS","BRAUN","SEIKO","CITIZEN","ANKER","SONY","CANON","NIKON","GARMIN","KIESLECT","AMAZFIT","LEVON","TORNADO","ELARABY","FRESH"];
+const OCR_CATS = [["watch",/watch|ساعة|ساعات/i],["headphones",/headphone|earphone|earbud|headset/i],["phone",/phone|smartphone|mobile|موبايل/i],["laptop",/laptop|notebook|لابتوب/i],["tablet",/tablet|ipad|تابلت/i],["perfume",/perfume|parfum|عطر/i],["shoes",/shoe|sneaker|جزمة/i],["bag",/backpack|handbag|شنطة/i],["haircare",/shampoo|conditioner|شامبو|بلسم/i],["skincare",/serum|moistur|cleanser|sunscreen|سيروم|مرطب|غسول/i],["makeup",/makeup|mascara|lipstick|foundation|ماسكرا|أحمر شفاه/i],["personalcare",/deodorant|body ?wash|lotion|مزيل عرق|لوشن/i]];
+
+function ocrModels(text){
+  const t = (text || "").toUpperCase().replace(/[«»"'`|]/g, " ").replace(/\s+/g, " ");
+  const out = [];
+  const re = /\b([A-Z]{1,5})[-\s]?(\d{2,5})([A-Z]{0,4})\b/g;
+  let m;
+  while ((m = re.exec(t))) {
+    const prefix = m[1], digits = m[2], suffix = m[3] || "";
+    if (digits.length < 2) continue;
+    if (/^(19|20)\d{2}$/.test(digits)) continue;
+    if (["MM","CM","ML","GB","TB","MAH","HZ","PCS","BOX"].includes(prefix)) continue;
+    let score = prefix.length >= 2 ? 2 : 0;
+    if (suffix) score += 1;
+    if (digits.length >= 3) score += 1;
+    out.push({ cand: `${prefix}-${digits}${suffix}`, score });
+  }
+  out.sort((a, b) => b.score - a.score);
+  return out.map((x) => x.cand);
+}
+
+async function readLabel(){
+  if (!window.Tesseract || !currentImage) return null;
+  stage("بنقرا الملصق في الصورة…");
+  try {
+    const res = await Tesseract.recognize(currentImage, "eng");
+    const text = (res && res.data && res.data.text) || "";
+    const models = ocrModels(text);
+    if (!models.length) return null;
+    const up = text.toUpperCase();
+    return {
+      model: models[0],
+      brand: OCR_BRANDS.find((b) => up.includes(b)) || null,
+      cat: (OCR_CATS.find(([, re]) => re.test(text)) || [""])[0],
+      text,
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+let lastPrices = null;
+let lastData = null;
+
+// ---- settings (persisted on this device) ---------------------------------
+const SET_KEY = "maraya_settings_v1";
+const SET_DEFAULTS = { gov: "", cats: ["haircare", "skincare", "makeup", "perfume", "personalcare"], sort: "cheap", per: 20, theme: "light" };
+const SET_CAT_LABEL = { haircare: "شامبو وعناية بالشعر", skincare: "عناية بالبشرة", makeup: "مكياج", perfume: "عطر", personalcare: "عناية شخصية" };
+function loadSettings() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SET_KEY) || "null");
+    if (!raw || typeof raw !== "object") return { ...SET_DEFAULTS, cats: SET_DEFAULTS.cats.slice() };
+    return {
+      gov: typeof raw.gov === "string" ? raw.gov : SET_DEFAULTS.gov,
+      cats: Array.isArray(raw.cats) && raw.cats.length ? raw.cats.filter((c) => SET_CAT_LABEL[c]) : SET_DEFAULTS.cats.slice(),
+      sort: raw.sort === "offers" ? "offers" : "cheap",
+      per: [10, 20, 50].includes(Number(raw.per)) ? Number(raw.per) : SET_DEFAULTS.per,
+      theme: raw.theme === "dark" ? "dark" : "light",
+    };
+  } catch (e) {
+    return { ...SET_DEFAULTS, cats: SET_DEFAULTS.cats.slice() };
+  }
+}
+let settings = loadSettings();
+function saveSettings() {
+  try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (e) {}
+}
+function applyTheme() { document.documentElement.setAttribute("data-theme", settings.theme === "dark" ? "dark" : "light"); }
+applyTheme();
+
+// Applied at render time, so every control changes what is actually on screen.
+function applySettingsToPrices(p) {
+  const src = (p && p.offers) || [];
+  const offers = src.slice();
+  if (settings.sort === "cheap") {
+    offers.sort((a, b) => (a.unit_price || a.price) - (b.unit_price || b.price));
+  } else {
+    const counts = new Map();
+    for (const o of offers) counts.set(o.store, (counts.get(o.store) || 0) + 1);
+    offers.sort((a, b) => (counts.get(b.store) - counts.get(a.store)) || ((a.unit_price || a.price) - (b.unit_price || b.price)));
+  }
+  return { ...p, offers: offers.slice(0, settings.per), offersTotal: offers.length };
+}
+
+function renderSettingsUI() {
+  const g = $("setGov");
+  if (g && g.options.length === 1) {
+    for (const gov of GOVS) {
+      const o = document.createElement("option");
+      o.value = gov; o.textContent = gov; g.appendChild(o);
+    }
+  }
+  if (g) g.value = settings.gov || "";
+  const cats = $("setCats");
+  if (cats) {
+    cats.innerHTML = Object.keys(SET_CAT_LABEL).map((k) =>
+      `<label><input type="checkbox" data-cat="${k}" ${settings.cats.includes(k) ? "checked" : ""}> ${esc(SET_CAT_LABEL[k])}</label>`).join("");
+    cats.querySelectorAll("input").forEach((cb) => {
+      cb.onchange = () => {
+        const on = [...cats.querySelectorAll("input")].filter((x) => x.checked).map((x) => x.dataset.cat);
+        if (!on.length) { cb.checked = true; return; }  // keep at least one category
+        settings.cats = on; saveSettings(); applySettingsEverywhere();
+      };
+    });
+  }
+  const th = $("setTheme");
+  if (th) th.querySelectorAll("button").forEach((b) => {
+    b.classList.toggle("on", b.dataset.theme === settings.theme);
+    b.onclick = () => { settings.theme = b.dataset.theme; saveSettings(); applyTheme(); renderSettingsUI(); };
+  });
+  const seg = $("setSort");
+  if (seg) {
+    seg.querySelectorAll("button").forEach((b) => {
+      b.classList.toggle("on", b.dataset.sort === settings.sort);
+      b.onclick = () => { settings.sort = b.dataset.sort; saveSettings(); renderSettingsUI(); applySettingsEverywhere(); };
+    });
+  }
+  const per = $("setPer");
+  if (per) {
+    per.value = String(settings.per);
+    per.onchange = () => { settings.per = Number(per.value) || 20; saveSettings(); applySettingsEverywhere(); };
+  }
+}
+
+function applySettingsEverywhere() {
+  document.querySelectorAll("button.cat").forEach((b) => {
+    const on = settings.cats.includes(b.dataset.cat);
+    b.style.display = on ? "" : "none";
+    if (!on && $("lkCat").value === b.dataset.cat) setCat("");
+  });
+  const g = $("govSel");
+  if (g && g.options.length > 1) {
+    g.value = settings.gov || "";
+    applyGov(lastPrices);
+  }
+  if (lastData) render(lastData);
+}
+
+function openSheet(open) {
+  const w = $("sheetWrap");
+  if (!w) return;
+  w.classList.toggle("open", open);
+  document.body.style.overflow = open ? "hidden" : "";
+}
+
+function renderVerdict(price){
+  const box = $("pcOut");
+  const p = lastPrices;
+  if (!p || !p.low) { box.innerHTML = `<p class="tiny">مفيش نطاق سعري نحسب عليه دلوقتي.</p>`; return; }
+  if (price === null || price === undefined || !isFinite(price) || price <= 0) {
+    box.innerHTML = `<p class="tiny" style="text-align:start">اكتب السعر اللي صاحبه طالبه، وهنقوله يستاهل ولا لأ على النطاق اللي فوق.</p>`;
+    return;
+  }
+  const base = (p.price_sanity && p.price_sanity.median) ? p.price_sanity.median : p.median;
+  const ratio = base ? price / base : null;
+  let label, color, why;
+  if (ratio !== null && ratio < 0.55) {
+    label = "مشبوه"; color = "#7a1f1f";
+    why = "السعر أقل من نص السوق بشكل كبير. ده في نفسه علامة خطر — اسأل البائع عن السبب قبل ما تدفع.";
+  } else if (price > p.high) {
+    label = "غالي"; color = "#7a4a1f";
+    why = "السعر أعلى من النطاق اللي لقيته في السوق المصري. ممكن تكون ماركة أغلى أو بائع بيبيع بالسعر الكامل — بس في بدائل أرخص.";
+  } else {
+    label = "كويس"; color = "#14532d";
+    why = "السعر جوّه نطاق السوق المصري اللي لقيته.";
+  }
+  const diff = base ? Math.round(((price - base) / base) * 100) : null;
+  box.innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <span style="background:${color};color:#fff;font-weight:800;padding:8px 16px;border-radius:999px;font-size:16px">${label}</span>
+      <b style="font-size:18px">${egp(price)} جنيه</b>
+    </div>
+    <p class="tiny" style="text-align:start;margin-top:8px">${why}</p>
+    <div class="kv"><span>النطاق في السوق</span><b>${egp(p.low)} – ${egp(p.high)} جنيه</b></div>
+    <div class="kv"><span>الوسيط اللي بنقارن بيه</span><b>${egp(base)} جنيه</b></div>
+    ${diff !== null ? `<div class="kv"><span>الفرق عن الوسيط</span><b>${diff > 0 ? "+" : ""}${diff}%</b></div>` : ""}
+    <div class="kv"><span>عدد العروض اللي اتبنى عليها</span><b>${egp(p.count)}</b></div>`;
+}
+
+$("btnVerdict").onclick = () => {
+  const v = parseFloat(($("pcPrice").value || "").replace(/[^\d.]/g, ""));
+  renderVerdict(isFinite(v) ? v : null);
+  if (!isFinite(v) || v <= 0) $("pcPrice").focus();
+};
+
+async function analyse(){
+  if (!currentImage) return;
+  $("shootCard").classList.add("hidden");
+  $("previewCard").classList.add("hidden");
+  startLoading();
+  const path = currentBarcode ? "/barcode" : "/analyze";
+
+  // A readable model number on the label means no vision call at all.
+  if (!currentBarcode) {
+    const ocr = await readLabel();
+    if (ocr && ocr.model) {
+      stage("لقينا نص في الملصق — بندور على السعر…");
+      const q = [ocr.brand, ocr.model].filter(Boolean).join(" ");
+      try {
+        const rr = await fetch(API + "/lookup", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ q, category: ocr.cat || undefined, ocr: true }),
+        });
+        const dd = await rr.json().catch(() => ({}));
+        if (rr.ok && dd && dd.prices && dd.prices.count >= 3) {
+          window.__ocr = { model: ocr.model, brand: ocr.brand, query: q, text: (ocr.text || "").slice(0, 140) };
+          stopLoading();
+          render(dd);
+          showRemaining(dd);
+          $("results").classList.remove("hidden");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
+      } catch (e) {}
+      window.__ocr = null;
+    }
+  }
+  const payload = currentBarcode ? { code: currentBarcode } : { image: currentImage, device: DID };
+  stage(currentBarcode
+    ? "بنقرا الباركود، وبعدها بندور على الأسعار في المتاجر…"
+    : "الموديل بيقرا الصورة، وبعدها بندور على الأسعار في المتاجر…");
+  try {
+    const r = await fetch(API + path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await r.json().catch(() => ({}));
+    if (data && data.exhausted) {
+      stopLoading();
+      $("shootCard").classList.remove("hidden");
+      $("previewCard").classList.remove("hidden");
+      fail(data.message_ar || "خلصت حصة النهارده، ترجع بكرة الساعة 12 بالليل");
+      $("btnRetry").classList.add("hidden");
+      return;
+    }
+    if (!r.ok || data.error) {
+      fail(data.error || "حصلت مشكلة في التحليل. جرّب تاني.");
+      return;
+    }
+    stopLoading();
+    render(data);
+    showRemaining(data);
+    $("results").classList.remove("hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch (e) {
+    fail("مش قادر أوصل للسيرفر. اتأكد من النت وجرّب تاني.");
+  }
+}
+
+// ---- report ---------------------------------------------------------------
+let repReason = "";
+let repOffer = null;
+function openReport(open) {
+  const w = $("reportWrap");
+  if (!w) return;
+  w.classList.toggle("open", open);
+  document.body.style.overflow = open ? "hidden" : "";
+  const what = $("repWhat");
+  if (open) {
+    $("repMsg").classList.add("hidden");
+    if (what) {
+      if (repOffer) {
+        what.textContent = `البلاغ على العرض ده: ${repOffer.store} — ${repOffer.title} — ${Math.round(repOffer.price)} جنيه`;
+      } else {
+        what.textContent = lastData ? "البلاغ على النتيجة اللي على الشاشة." : "مفيش نتيجة على الشاشة — البلاغ هيتسجل «بدون سياق».";
+      }
+      what.classList.remove("hidden");
+    }
+  } else { repOffer = null; if (what) what.classList.add("hidden"); }
+}
+$("rOffers").addEventListener("click", (e) => {
+  const b = e.target.closest(".orep");
+  if (!b) return;
+  e.preventDefault();
+  const list = (lastData && lastData.prices && lastData.prices.offers) || [];
+  repOffer = list[Number(b.dataset.i)] || null;
+  repReason = "";
+  document.querySelectorAll("#repReasons .chipbtn").forEach((x) => x.classList.remove("on"));
+  openReport(true);
+});
+document.querySelectorAll("#repReasons .chipbtn").forEach((b) => {
+  b.onclick = () => {
+    repReason = b.dataset.reason;
+    document.querySelectorAll("#repReasons .chipbtn").forEach((x) => x.classList.toggle("on", x === b));
+  };
+});
+$("btnReportCard").onclick = () => openReport(true);
+$("btnReportFoot").onclick = () => openReport(true);
+$("repClose").onclick = () => openReport(false);
+$("reportWrap").onclick = (e) => { if (e.target === $("reportWrap")) openReport(false); };
+$("repSend").onclick = async () => {
+  const msg = $("repMsg");
+  if (!repReason) {
+    msg.textContent = "اختار السبب الأول.";
+    msg.style.color = "#a02c3c";
+    msg.classList.remove("hidden");
+    return;
+  }
+  const d = lastData || {};
+  const a = d.analysis || {};
+  const pr = d.prices || {};
+  const g = $("govSel");
+  const o = repOffer;
+  const body = {
+    v: 2,
+    reason: repReason,
+    note: $("repNote").value.trim(),
+    query: a.search_query || $("lkQ").value.trim(),
+    product: [a.brand_guess, a.product_type_ar].filter(Boolean).join(" · "),
+    price: o ? o.price : ((pr.cheapest && pr.cheapest.price) || pr.median || null),
+    store: o ? o.store : ((pr.cheapest && pr.cheapest.store) || pr.main_store || null),
+    offer_title: o ? o.title : null,
+    offer_url: o ? o.url : null,
+    no_context: !o && !lastData,
+    gov: g ? g.value : "",
+    page: "cosmetics",
+  };
+  $("repSend").disabled = true;
+  try {
+    const r = await fetch(API + "/report", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const dd = await r.json().catch(() => ({}));
+    if (!r.ok || !dd.ok) throw new Error(dd.message_ar || "bad");
+    msg.textContent = "وصل، شكرًا. بنراجع البلاغ.";
+    msg.style.color = "var(--acc)";
+    msg.classList.remove("hidden");
+    repReason = "";
+    $("repNote").value = "";
+    document.querySelectorAll("#repReasons .chipbtn").forEach((x) => x.classList.remove("on"));
+    setTimeout(() => openReport(false), 1600);
+  } catch (e) {
+    msg.textContent = (e && e.message && e.message !== "bad") ? e.message : "مش عارفين نبعت دلوقتي. جرّب تاني بعد شوية.";
+    msg.style.color = "#a02c3c";
+    msg.classList.remove("hidden");
+  } finally {
+    $("repSend").disabled = false;
+  }
+};
+
+// ---- in-app reports -------------------------------------------------------
+const ADMIN_KEY = "maraya_admin_v1";
+function adminOpen(open) {
+  const w = $("adminWrap");
+  w.classList.toggle("open", open);
+  document.body.style.overflow = open ? "hidden" : "";
+  if (open) {
+    const code = localStorage.getItem(ADMIN_KEY) || "";
+    $("adminCode").value = code;
+    $("adminMsg").classList.add("hidden");
+    if (code) loadReports(code);
+    else adminUnlocked(false);
+  }
+}
+function adminUnlocked(on) {
+  $("adminGate").classList.toggle("hidden", on);
+  $("adminSub").classList.toggle("hidden", on);
+  $("adminOpen").classList.toggle("hidden", on);
+  $("adminRefresh").classList.toggle("hidden", !on);
+  $("adminList").classList.toggle("hidden", !on);
+}
+function adminMsg(txt) {
+  const m = $("adminMsg");
+  m.textContent = txt;
+  m.style.color = "#a02c3c";
+  m.classList.remove("hidden");
+}
+function repWhen(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return "";
+  const p = (n) => String(n).padStart(2, "0");
+  return p(d.getDate()) + "/" + p(d.getMonth() + 1) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+function repCard(r) {
+  const bits = [];
+  if (r.product) bits.push('<span class="k">المنتج:</span> ' + esc(r.product));
+  if (r.price != null && r.price !== "") bits.push('<span class="k">السعر:</span> ' + esc(r.price) + " جنيه");
+  if (r.store) bits.push('<span class="k">المتجر:</span> ' + esc(r.store));
+  if (r.gov) bits.push('<span class="k">المحافظة:</span> ' + esc(r.gov));
+  if (r.query) bits.push('<span class="k">الاستعلام:</span> ' + esc(r.query));
+  return '<div class="arep"><div class="r1"><span class="rr">' + esc(r.reason || "بلاغ") + "</span>" +
+    '<span class="k">' + repWhen(r.at) + "</span></div>" +
+    (bits.length ? '<div class="r1">' + bits.join(" · ") + "</div>" : "") +
+    (r.note ? '<div class="nt">' + esc(r.note) + "</div>" : "") + "</div>";
+}
+async function loadReports(code) {
+  const list = $("adminList");
+  list.classList.remove("hidden");
+  list.innerHTML = '<p class="tiny" style="text-align:start">بنحمّل…</p>';
+  try {
+    const r = await fetch(API + "/admin/reports", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ code }),
+    });
+    if (r.status === 401) {
+      localStorage.removeItem(ADMIN_KEY);
+      adminUnlocked(false);
+      adminMsg("الكود مش مظبوط. جرّب تاني.");
+      return;
+    }
+    if (!r.ok) throw new Error("bad");
+    const d = await r.json();
+    const rows = (d && d.reports) || [];
+    localStorage.setItem(ADMIN_KEY, code);
+    adminUnlocked(true);
+    list.innerHTML = rows.length
+      ? '<p class="tiny" style="text-align:start;margin:6px 0">' + rows.length + " بلاغ · الأحدث الأول</p>" + rows.map(repCard).join("")
+      : '<p class="tiny" style="text-align:start">مفيش بلاغات لسه.</p>';
+  } catch (e) {
+    adminUnlocked(false);
+    adminMsg("مش عارفين نوصل دلوقتي. جرّب تاني بعد شوية.");
+  }
+}
+$("btnTrial").onclick = () => adminOpen(true);
+$("adminWrap").onclick = (e) => { if (e.target === $("adminWrap")) adminOpen(false); };
+$("adminLock").onclick = () => {
+  localStorage.removeItem(ADMIN_KEY);
+  $("adminCode").value = "";
+  adminUnlocked(false);
+  $("adminMsg").classList.add("hidden");
+  adminOpen(false);
+};
+$("adminRefresh").onclick = () => {
+  const code = localStorage.getItem(ADMIN_KEY) || $("adminCode").value.trim();
+  if (code) loadReports(code);
+};
+$("adminOpen").onclick = () => {
+  const code = $("adminCode").value.trim();
+  if (!code) { adminMsg("اكتب الكود الأول."); return; }
+  loadReports(code);
+};
+$("adminCode").addEventListener("keydown", (e) => { if (e.key === "Enter") $("adminOpen").click(); });
+
+$("btnSettings").onclick = () => { renderSettingsUI(); openSheet(true); };
+$("setDone").onclick = () => openSheet(false);
+$("sheetWrap").onclick = (e) => { if (e.target === $("sheetWrap")) openSheet(false); };
+$("setReset").onclick = () => {
+  settings = { ...SET_DEFAULTS, cats: SET_DEFAULTS.cats.slice() };
+  saveSettings(); renderSettingsUI(); applySettingsEverywhere();
+};
+$("setGov").onchange = () => { settings.gov = $("setGov").value; saveSettings(); applySettingsEverywhere(); };
+
+$("btnCam").onclick = () => $("fileCam").click();
+$("btnUp").onclick = () => $("fileUp").click();
+$("fileCam").onchange = (e) => pickFile(e.target);
+$("fileUp").onchange = (e) => pickFile(e.target);
+function setCat(key) {
+  $("lkCat").value = key || "";
+  document.querySelectorAll("button.cat").forEach((x) => x.classList.toggle("on", x.dataset.cat === (key || "")));
+  if (key) $("catHint").classList.add("hidden");
+}
+
+document.querySelectorAll("button.cat").forEach((b) => {
+  b.onclick = () => {
+    setCat($("lkCat").value === b.dataset.cat ? "" : b.dataset.cat);
+    $("btnHint").classList.add("hidden");
+  };
+});
+
+// The word the user typed usually names the category. Reading it here means a
+// typed name never dies on a missing tap.
+const CAT_WORDS = [
+  [/شامبو|بلسم|حمام كريم|زيت شعر|shampoo|conditioner/i, "haircare"],
+  [/سيروم|كريم|لوشن|غسول|تونر|ماسك|مرطب|واقي شمس|صن سكرين|بشرة|serum|cream|lotion|cleanser|toner|moistur|sunscreen|spf/i, "skincare"],
+  [/ميك ?أب|مكياج|أحمر شفاه|احمر شفاه|ماسكرا|كحل|ايشادو|أيشادو|بلاشر|كريم أساس|makeup|mascara|lipstick|eyeliner|foundation|blush/i, "makeup"],
+  [/عطر|برفان|برفيوم|بارفان|perfume|parfum|fragrance|eau de/i, "perfume"],
+  [/مزيل عرق|معجون|فرشاة اسنان|صابون|شاور|غسول جسم|deodorant|toothpaste|soap|body ?wash/i, "personalcare"],
+];
+const CAT_LABEL = { haircare: "شامبو وعناية بالشعر", skincare: "عناية بالبشرة", makeup: "مكياج", perfume: "عطر", personalcare: "عناية شخصية" };
+function inferCat(q) {
+  for (const [re, key] of CAT_WORDS) if (re.test(q)) return key;
+  return "";
+}
+
+$("btnLookup").onclick = async () => {
+  const q = $("lkQ").value.trim();
+  if (q.length < 2) { $("lkQ").focus(); return; }
+  if (!$("lkCat").value) {
+    const guess = inferCat(q);
+    if (!guess) {
+      $("catHint").classList.remove("hidden");
+      $("btnHint").textContent = "مش عارف نوع المنتج من الاسم — اختار النوع من اللي تحت الزرار وندوّر على السعر.";
+      $("btnHint").classList.remove("hidden");
+      $("lkCatRow").scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    setCat(guess);
+    $("btnHint").textContent = "فهمنا النوع: " + (CAT_LABEL[guess] || guess) + ". لو مش صح، غيّره من اللي تحت الزرار.";
+    $("btnHint").style.color = "#9aa7c7";
+    $("btnHint").classList.remove("hidden");
+  } else {
+    $("btnHint").classList.add("hidden");
+  }
+  $("lookupCard").classList.add("hidden");
+  $("errCard").classList.add("hidden");
+  $("loadCard").classList.remove("hidden");
+  stage("بندور على الأسعار في المتاجر…");
+  startClock();
+  try {
+    const r = await fetch(API + "/lookup", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ q, category: $("lkCat").value || undefined }),
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || "مشكلة في البحث");
+    render(data);
+    $("loadCard").classList.add("hidden");
+    $("results").classList.remove("hidden");
+    $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) {
+    $("loadCard").classList.add("hidden");
+    $("lookupCard").classList.remove("hidden");
+    $("errCard").classList.remove("hidden");
+    $("errText").textContent = (e && e.message) || "مش عارف أوصل للسيرفر دلوقتي.";
+  }
+};
+$("btnGo").onclick = analyse;
+$("btnReset").onclick = reset;
+$("btnRetry").onclick = analyse;
+$("btnAgain").onclick = reset;
+
+// Install: only offered when this browser says this app can be installed.
+let installEvent = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installEvent = e;
+  const b = document.getElementById("btnInstall");
+  if (b) b.hidden = false;
+});
+const installBtn = document.getElementById("btnInstall");
+if (installBtn) installBtn.onclick = async () => {
+  if (!installEvent) return;
+  installEvent.prompt();
+  try { await installEvent.userChoice; } catch (e) {}
+  installEvent = null;
+  installBtn.hidden = true;
+};
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/mizan/cosmetics/sw.js", { scope: "/mizan/cosmetics/" }).catch(() => {});
+  });
+}
+</script>
 </body>
 </html>
