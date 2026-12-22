@@ -87,6 +87,17 @@
   a{color:var(--acc2)}
     button.cat{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#0a1024;color:var(--fg);font-size:14px;font-weight:700}
     button.cat.on{background:#1f6feb;border-color:#1f6feb;color:#fff}
+    /* Six primary categories on a fixed three-column grid: every chip the same
+       height and the same pill, nothing sized by its text, nothing overlapping.
+       The rest live behind «كل الأقسام» so no backend category becomes unreachable. */
+    .catgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+    .catgrid button.cat{width:100%;height:44px;padding:0 6px;display:flex;align-items:center;justify-content:center;font-size:13.5px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .catgrid.more{margin-top:8px}
+    .catmore{width:100%;height:40px;margin-top:8px;border-radius:999px;border:1px dashed var(--line);background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700}
+    @media (max-width:380px){ .catgrid button.cat{font-size:12.5px;height:42px} .catgrid{gap:7px} }
+    .searchbar{display:flex;align-items:stretch;gap:0;margin-top:8px;border:1px solid var(--line);border-radius:14px;background:#0a1024;overflow:hidden}
+    .searchbar input{flex:1;min-width:0;border:0;background:transparent;padding:13px 14px;color:var(--fg);font:inherit;font-size:15px;outline:none}
+    .searchbar button{border:0;border-radius:0;padding:0 18px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -100,23 +111,26 @@
 
   <div class="card" id="lookupCard">
     <h2>عندك اسم الموديل؟ اكتبه واعرف السعر على طول</h2>
-    <div class="row" style="margin-top:8px">
-      <input id="lkQ" type="text" placeholder="مثال: Casio EF-312D" style="flex:1;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#0a1024;color:var(--fg);font-size:15px">
-      <button class="primary" id="btnLookup" style="flex:0 0 auto">شوف السعر</button>
+    <div class="searchbar">
+      <input id="lkQ" type="text" placeholder="مثال: Casio EF-312D">
+      <button class="primary" id="btnLookup">شوف السعر</button>
     </div>
-    <div class="row" id="lkCatRow" style="margin-top:8px;flex-wrap:wrap;gap:6px">
-      <button class="cat" data-cat="watch">ساعة</button>
+    <div class="catgrid" id="lkCatRow">
       <button class="cat" data-cat="phone">موبايل</button>
-      <button class="cat" data-cat="headphones">سماعة</button>
+      <button class="cat" data-cat="watch">ساعة</button>
       <button class="cat" data-cat="laptop">لابتوب</button>
+      <button class="cat" data-cat="perfume">عطر</button>
+      <button class="cat" data-cat="skincare">تجميل وعناية</button>
+      <button class="cat" data-cat="appliance">منزل</button>
+    </div>
+    <button class="catmore" id="btnCatsMore">كل الأقسام</button>
+    <div class="catgrid more hidden" id="lkCatMore">
+      <button class="cat" data-cat="headphones">سماعة</button>
       <button class="cat" data-cat="tablet">تابلت</button>
       <button class="cat" data-cat="shoes">جزمة</button>
       <button class="cat" data-cat="bag">شنطة</button>
-      <button class="cat" data-cat="perfume">عطر</button>
-      <button class="cat" data-cat="appliance">جهاز منزلي</button>
       <button class="cat" data-cat="clothes">هدوم</button>
-      <button class="cat" data-cat="haircare">شامبو وعناية بالشعر</button>
-      <button class="cat" data-cat="skincare">عناية بالبشرة</button>
+      <button class="cat" data-cat="haircare">عناية بالشعر</button>
       <button class="cat" data-cat="makeup">مكياج</button>
       <button class="cat" data-cat="personalcare">عناية شخصية</button>
     </div>
@@ -678,6 +692,11 @@ $("btnCam").onclick = () => $("fileCam").click();
 $("btnUp").onclick = () => $("fileUp").click();
 $("fileCam").onchange = (e) => pickFile(e.target);
 $("fileUp").onchange = (e) => pickFile(e.target);
+$("btnCatsMore").onclick = () => {
+  const more = $("lkCatMore");
+  const open = more.classList.toggle("hidden") === false;
+  $("btnCatsMore").textContent = open ? "أقل" : "كل الأقسام";
+};
 document.querySelectorAll("button.cat").forEach((b) => {
   b.onclick = () => {
     const cur = $("lkCat").value;
