@@ -156,6 +156,10 @@
     .arep .r1{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:13px}
     .arep .rr{background:var(--acc);color:#04220f;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700}
     .arep .k{color:var(--muted);font-size:12px}
+    .owrap{display:flex;align-items:stretch;gap:6px;margin-top:6px}
+    .owrap .offer{flex:1;min-width:0}
+    .orep{flex:0 0 auto;font-size:11.5px;font-weight:700;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);min-height:0}
+    .orep:active{background:var(--surface-2)}
 </style>
 </head>
 <body>
@@ -302,6 +306,7 @@
     <div class="sheet" role="dialog" aria-label="بلّغ عن غلط">
       <h3>فيه غلط؟</h3>
       <p class="sub">اختار السبب، وزوّد سطر لو حبيت. بناخد بيانات النتيجة اللي قدامك معانا، مش بنطلب منك حاجة عنك.</p>
+      <p class="tiny hidden" id="repWhat" style="text-align:start;margin:0 0 8px;color:var(--txt)"></p>
       <div class="cats" id="repReasons">
         <button class="chipbtn" data-reason="السعر غلط">السعر غلط</button>
         <button class="chipbtn" data-reason="المنتج مش هو">المنتج مش هو</button>
@@ -615,14 +620,17 @@ function render(data){
       if (o.updated_at) bits.push(`آخر تحديث: ${esc(o.updated_at)}`);
       return bits.length ? `<br><small style="color:var(--good)">${bits.join(" · ")}</small>` : "";
     };
-    $("rOffers").innerHTML = (p.offers || []).map((o) => {
+    $("rOffers").innerHTML = (p.offers || []).map((o, i) => {
       const perUnit = o.bundle_qty > 1 && o.unit_price ? o.unit_price : o.price;
       return `
-      <a class="offer" href="${esc(o.url)}" target="_blank" rel="noopener">
-        <span class="store">${esc(o.store)}</span>
-        <span class="t">${esc(o.title)}<br><small style="color:var(--muted)">${sellerLabel(o)}</small>${bundleLabel(o)}</span>
-        <span class="p">${egp(perUnit)}<small>جنيه${o.bundle_qty > 1 && o.unit_price ? " / وحدة" : ""}</small></span>
-      </a>`;
+      <div class="owrap">
+        <a class="offer" href="${esc(o.url)}" target="_blank" rel="noopener">
+          <span class="store">${esc(o.store)}</span>
+          <span class="t">${esc(o.title)}<br><small style="color:var(--muted)">${sellerLabel(o)}</small>${bundleLabel(o)}</span>
+          <span class="p">${egp(perUnit)}<small>جنيه${o.bundle_qty > 1 && o.unit_price ? " / وحدة" : ""}</small></span>
+        </a>
+        <button class="orep" data-i="${i}" title="فيه غلط في العرض ده؟">غلط؟</button>
+      </div>`;
     }).join("");
   } else {
     $("priceCard").classList.remove("hidden");
@@ -935,12 +943,36 @@ $("setReset").onclick = () => { settings = { ...SET_DEFAULTS }; saveSettings(); 
 
 // ---- report a mistake ----------------------------------------------------
 let repReason = "";
+let repOffer = null;
 function openReport(open) {
   const w = $("reportWrap"); if (!w) return;
   w.classList.toggle("open", open);
   document.body.style.overflow = open ? "hidden" : "";
-  if (open) $("repMsg").classList.add("hidden");
+  const what = $("repWhat");
+  if (open) {
+    $("repMsg").classList.add("hidden");
+    if (what) {
+      if (repOffer) {
+        what.textContent = `البلاغ على العرض ده: ${repOffer.store} — ${repOffer.title} — ${Math.round(repOffer.price)} جنيه`;
+        what.classList.remove("hidden");
+      } else {
+        what.textContent = lastData ? "البلاغ على النتيجة اللي على الشاشة." : "مفيش نتيجة على الشاشة — البلاغ هيتسجل «بدون سياق».";
+        what.classList.remove("hidden");
+      }
+    }
+  } else { repOffer = null; if (what) what.classList.add("hidden"); }
 }
+// A «غلط؟» on one offer reports that listing, not the cheapest one.
+$("rOffers").addEventListener("click", (e) => {
+  const b = e.target.closest(".orep");
+  if (!b) return;
+  e.preventDefault();
+  const list = (lastData && lastData.prices && lastData.prices.offers) || [];
+  repOffer = list[Number(b.dataset.i)] || null;
+  repReason = "";
+  document.querySelectorAll("#repReasons .chipbtn").forEach((x) => x.classList.remove("on"));
+  openReport(true);
+});
 document.querySelectorAll("#repReasons .chipbtn").forEach((b) => {
   b.onclick = () => {
     repReason = b.dataset.reason;
@@ -954,20 +986,29 @@ $("repSend").onclick = async () => {
   if (!repReason) { $("repMsg").textContent = "اختار السبب الأول."; $("repMsg").classList.remove("hidden"); return; }
   const p = (lastData && lastData.prices) || {};
   const a = (lastData && lastData.analysis) || {};
+  const o = repOffer;
   const body = {
+    v: 2,
     reason: repReason, note: ($("repNote").value || "").slice(0, 300),
-    query: a.search_query || "", product: a.product_type_ar || "", price: p.median || null,
-    store: p.main_store || "", gov: "", page: "mizan", device: DID,
+    query: a.search_query || "",
+    product: [a.brand_guess, a.product_type_ar].filter(Boolean).join(" · "),
+    price: o ? o.price : (p.median || null),
+    store: o ? o.store : (p.main_store || ""),
+    offer_title: o ? o.title : null,
+    offer_url: o ? o.url : null,
+    no_context: !o && !lastData,
+    gov: "", page: "mizan", device: DID,
   };
   $("repSend").disabled = true;
   try {
     const r = await fetch(API + "/report", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-    if (!r.ok) throw new Error("failed");
+    const dd = await r.json().catch(() => ({}));
+    if (!r.ok || !dd.ok) throw new Error(dd.message_ar || "failed");
     $("repMsg").textContent = "وصلنا، شكرًا.";
     $("repMsg").classList.remove("hidden");
     setTimeout(() => { openReport(false); $("repNote").value = ""; repReason = ""; document.querySelectorAll("#repReasons .chipbtn").forEach((x) => x.classList.remove("on")); }, 900);
   } catch (e) {
-    $("repMsg").textContent = "مقدرناش نبعت دلوقتي. جرّب تاني.";
+    $("repMsg").textContent = (e && e.message && e.message !== "failed") ? e.message : "مقدرناش نبعت دلوقتي. جرّب تاني.";
     $("repMsg").classList.remove("hidden");
   } finally { $("repSend").disabled = false; }
 };
