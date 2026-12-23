@@ -2145,6 +2145,29 @@ async function priceRangeRaw(q: string, brand: string, model: string, typeAr: st
   const partial = healthyStores() < 2 || slowStores.length > 0;
 
   const total = offers.length;
+
+  // A brand no returned title mentions means the wider "brand + category" query
+  // did the work, and its results are about the category, not the thing someone
+  // asked for. Stores differ in how literally they search: GC ستورز (a watch and
+  // Zippo shop) answers any term with its own catalogue, so an unrelated string
+  // became a "brand" and its 2,540 EGP watch showed up as the cheapest price for
+  // a toothpaste search. Nothing matched the brand, so nothing is published.
+  if (brand && total) {
+    const norm = (x: string) =>
+      x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, "");
+    const bt = tokens(brand).map(norm).filter(Boolean);
+    if (bt.length && !offers.some((o) => { const h = norm(o.title); return bt.some((b) => h.includes(b)); })) {
+      return {
+        offers: [], low: null, high: null, median: null, byStore: [],
+        brandFallback: false, modelHits: 0, categoryInferred: null, sellerNote: null,
+        storeConflict: false, mainStore: null, count: 0, total: 0,
+        dropped: total, droppedAccessory: 0, droppedMismatch: total,
+        cheapest: null, priceSanity: null, specialistStores: [],
+        unreachableStores, slowStores, partial: true, noMatch: true,
+      } as any;
+    }
+  }
+
   let kept: Offer[], droppedAccessory: number, droppedMismatch: number;
   if (arabicAnswer && !brand && !model) {
     kept = offers.filter((o) => !ACCESSORY_RE.test(o.title.toLowerCase()));
@@ -2460,7 +2483,7 @@ function cacheNorm(s: string) {
 }
 
 async function priceRange(q: string, brand: string, model: string, typeAr: string, catKeyHint = "") {
-  const key = `v103:price:${cacheNorm(q)}|${cacheNorm(brand)}|${cacheNorm(model)}|${cacheNorm(typeAr)}|${catKeyHint}`;
+  const key = `v104:price:${cacheNorm(q)}|${cacheNorm(brand)}|${cacheNorm(model)}|${cacheNorm(typeAr)}|${catKeyHint}`;
   const hit = await cacheGet<Awaited<ReturnType<typeof priceRangeRaw>>>(key, PRICE_TTL_MS);
   if (hit) return hit;
   const fresh = await priceRangeRaw(q, brand, model, typeAr, catKeyHint);
@@ -2988,7 +3011,10 @@ Deno.serve(async (req) => {
         ? `حصرنا النطاق على ${CATEGORY_AR[(prices as any).categoryInferred] ?? "نوع واحد"} عشان مفيش نوع محدد`
         : null,
         unavailable: prices.total === 0,
-        unavailable_ar: prices.total === 0 ? "الأسعار مش متاحة دلوقتي، جرّب تاني بعد دقيقة" : null,
+        no_match: (prices as any).noMatch === true,
+        unavailable_ar: (prices as any).noMatch === true
+          ? "مفيش نتائج للبحث ده — جرّب اسم منتج أو براند."
+          : prices.total === 0 ? "الأسعار مش متاحة دلوقتي، جرّب تاني بعد دقيقة" : null,
         offers: prices.offers,
       },
       checklist: buildChecklist(catKey, []),
