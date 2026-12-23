@@ -240,3 +240,34 @@ Report id=9 (23 Dec 01:30 UTC) said «السعر غلط» on «معجون أسن
 **On the page**: `no_match` now renders a «مفيش نتائج» chip and «مفيش نتائج للبحث ده — جرّب اسم منتج أو براند.» in both apps, instead of the «محتاج إعادة محاولة» chip that implied a temporary failure.
 
 **Still open**: the «اللي شايفه في الصورة» block still prints the nonsense brand («Instagram») and the article's tail as the model in the no-match state. Hiding those two rows when `no_match` needs a condition that does not touch the photo path, where `brand_guess` is real.
+
+## Specialists are gated by category, and a store that echoes its catalogue is dropped — 23 Dec
+
+Two structural changes after the watch-as-toothpaste-price report.
+
+**1. Category gating for the general list.** GC ستورز (watches and Zippo lighters) was in the *general*
+store list, which is asked on **every** lookup, so it answered beauty queries with its own catalogue.
+It is now asked only for `watch`, and عزام ووتشز with it; توشيبا مصر and تك هب only for the tech
+categories (`phone, laptop, tablet, headphones, appliance, watch`). A query whose type could not be
+read at all (`other`) still asks them, because narrowing there would be a guess.
+
+**2. Store-level echo guard (script-aware).** If a store's returned titles are in the *same script* as
+the query and not one of them contains a single word of it, the store echoed itself back and its
+offers are dropped. A different script is kept: an Arabic query against a Latin-titled store is a
+legitimate English catalogue, and the mirror case is the same. Measured: «سسسسسس»+عطر went 52 → 21
+offers (فارما وان dropped entirely), «شامبو» 600 → 599 (no loss), «ساعة كاسيو»+watch still gets
+GC ستورز, and «ساعة كاسيو»+عطر gets no watch shop at all.
+
+**What the nonsense-term audit found** (each store's own search endpoint, «ززززز» then «معجون»):
+- Answer nonsense with products: **velmira-eg.com** (3), **glowegypt.com** (1),
+  **shop.omranpharmacies.com** (1), **azzamwatches.com** (10 watches), **zynah.me** (10 perfumes).
+- Answer «معجون» with their own catalogue: **gcshopeg.com** (a G-SHOCK watch), **toshiba-egypt**
+  (washing machines) — both now category-gated, so a beauty query never asks them.
+- Behave: xoxo-eg.com, yourdoctor-eg.com and 28 others returned 0 for «ززززز».
+- Not probed by these endpoint shapes: naturebeautyeg.com and gbeauty.shop (404 — they are read
+  through their catalogue, not a search endpoint), waffarlk.com (403 to bots).
+
+**Residual, by design.** A nonsense *Arabic* query still returns offers from Latin-titled beauty
+stores (zynah, 10.8, لولا بيوتي), because the rule keeps English catalogues on purpose. Closing that
+needs the echo test run against the query actually sent to that store (its English type word), not
+the user's raw string — the next refinement, not a price cap.
