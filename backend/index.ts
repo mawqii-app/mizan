@@ -2171,8 +2171,14 @@ async function priceRangeRaw(q: string, brand: string, model: string, typeAr: st
         const a = byStore.get(o.store);
         if (a) a.push(o); else byStore.set(o.store, [o]);
       }
+      // Only the stores that proved by test that they answer any term with their
+      // own catalogue are judged this way. Applying the token test to every store
+      // costs real coverage: a perfume shop's titles say «بارفان» and «أو دو
+      // تواليت», never «عطر», and the query is right even when the word is absent.
+      const ECHO_STORES = new Set(["فلميرا", "جلو كوزمتكس", "صيدليات عمران", "زيناه", "عزام ووتشز"]);
       const echo: string[] = [];
       for (const [store, list] of byStore) {
+        if (!ECHO_STORES.has(store)) continue;
         const hasAr = list.some((o) => /[\u0600-\u06FF]/.test(o.title));
         const hasLat = list.some((o) => /[A-Za-z]/.test(o.title));
         const titleScript = hasAr ? "ar" : hasLat ? "latin" : "";
@@ -2526,7 +2532,7 @@ function cacheNorm(s: string) {
 }
 
 async function priceRange(q: string, brand: string, model: string, typeAr: string, catKeyHint = "") {
-  const key = `v105:price:${cacheNorm(q)}|${cacheNorm(brand)}|${cacheNorm(model)}|${cacheNorm(typeAr)}|${catKeyHint}`;
+  const key = `v106:price:${cacheNorm(q)}|${cacheNorm(brand)}|${cacheNorm(model)}|${cacheNorm(typeAr)}|${catKeyHint}`;
   const hit = await cacheGet<Awaited<ReturnType<typeof priceRangeRaw>>>(key, PRICE_TTL_MS);
   if (hit) return hit;
   const fresh = await priceRangeRaw(q, brand, model, typeAr, catKeyHint);
