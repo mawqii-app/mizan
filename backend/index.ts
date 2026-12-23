@@ -1991,6 +1991,16 @@ async function priceRangeRaw(q: string, brand: string, model: string, typeAr: st
         },
       ]
     : [];
+  // The general list is asked on every lookup, so a shop that sells watches and
+  // lighters has to be gated by category or it answers beauty queries with its own
+  // catalogue. GC ستورز is a watch and Zippo shop and was never beauty; it became
+  // the cheapest "price" for a toothpaste search because nothing stopped it being
+  // asked. A specialist is asked only for the category it sells, and for a query
+  // whose type we could not read at all ("other"), where narrowing would be a guess.
+  const catAll = catKeyJobs;
+  const TECH_CATS = new Set(["phone", "laptop", "tablet", "headphones", "appliance", "watch"]);
+  const askTech = TECH_CATS.has(catAll) || catAll === "other";
+  const askWatch = catAll === "watch" || catAll === "other";
   const jobs: { store: string; p: Promise<Offer[]> }[] = [
     ...beautyJobs,
     ...queries.map((x) => ({ store: "نون", p: noonSearch(x) })),
@@ -1998,10 +2008,10 @@ async function priceRangeRaw(q: string, brand: string, model: string, typeAr: st
     { store: "جوميا", p: jumiaSearch(queries[0]) },
     ...queries.map((x) => ({ store: "دريم 2000", p: dreamSearch(x) })),
     ...queries.map((x) => ({ store: "مكتبة ستور", p: maktabaSearch(x) })),
-    { store: "تك هب", p: shopifySuggest("techub.com.eg", "تك هب", queries[0]) },
-    { store: "توشيبا مصر", p: shopifyCatalog("toshiba-egypt.myshopify.com", "توشيبا مصر", queries[0]) },
-    { store: "GC ستورز", p: shopifyCatalog("gcshopeg.com", "GC ستورز", queries[0]) },
-    { store: "عزام ووتشز", p: shopifyCatalog("azzamwatches.com", "عزام ووتشز", queries[0]) },
+    ...(askTech ? [{ store: "تك هب", p: shopifySuggest("techub.com.eg", "تك هب", queries[0]) }] : []),
+    ...(askTech ? [{ store: "توشيبا مصر", p: shopifyCatalog("toshiba-egypt.myshopify.com", "توشيبا مصر", queries[0]) }] : []),
+    ...(askWatch ? [{ store: "GC ستورز", p: shopifyCatalog("gcshopeg.com", "GC ستورز", queries[0]) }] : []),
+    ...(askWatch ? [{ store: "عزام ووتشز", p: shopifyCatalog("azzamwatches.com", "عزام ووتشز", queries[0]) }] : []),
   ];
   const landed: Offer[] = [];
   const answered = new Set<string>();
@@ -2143,6 +2153,39 @@ async function priceRangeRaw(q: string, brand: string, model: string, typeAr: st
     .filter(([, src]) => (sourceStats[src] as { ok?: boolean } | undefined)?.ok === false)
     .map(([store]) => store);
   const partial = healthyStores() < 2 || slowStores.length > 0;
+
+  // A store that answers a query with its whole catalogue is not answering the
+  // query. Compare scripts, not languages: an Arabic query against a store whose
+  // titles are Latin is a legitimate English catalogue and is kept, and a Latin
+  // query against Arabic titles is the same case mirrored. But when a store's
+  // titles are in the query's own script and none of them contains a single word
+  // of it, the store echoed itself back and its offers are dropped.
+  {
+    const qScript = /[\u0600-\u06FF]/.test(q) ? "ar" : "latin";
+    const nrmTok = (x: string) =>
+      x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, "");
+    const qToks = tokens(q).map(nrmTok).filter(Boolean);
+    if (qToks.length) {
+      const byStore = new Map<string, Offer[]>();
+      for (const o of offers) {
+        const a = byStore.get(o.store);
+        if (a) a.push(o); else byStore.set(o.store, [o]);
+      }
+      const echo: string[] = [];
+      for (const [store, list] of byStore) {
+        const hasAr = list.some((o) => /[\u0600-\u06FF]/.test(o.title));
+        const hasLat = list.some((o) => /[A-Za-z]/.test(o.title));
+        const titleScript = hasAr ? "ar" : hasLat ? "latin" : "";
+        if (!titleScript || titleScript !== qScript) continue;
+        const hit = list.some((o) => { const h = nrmTok(o.title); return qToks.some((t) => h.includes(t)); });
+        if (!hit) echo.push(store);
+      }
+      if (echo.length) {
+        const gone = new Set(echo);
+        offers = offers.filter((o) => !gone.has(o.store));
+      }
+    }
+  }
 
   const total = offers.length;
 
@@ -2483,7 +2526,7 @@ function cacheNorm(s: string) {
 }
 
 async function priceRange(q: string, brand: string, model: string, typeAr: string, catKeyHint = "") {
-  const key = `v104:price:${cacheNorm(q)}|${cacheNorm(brand)}|${cacheNorm(model)}|${cacheNorm(typeAr)}|${catKeyHint}`;
+  const key = `v105:price:${cacheNorm(q)}|${cacheNorm(brand)}|${cacheNorm(model)}|${cacheNorm(typeAr)}|${catKeyHint}`;
   const hit = await cacheGet<Awaited<ReturnType<typeof priceRangeRaw>>>(key, PRICE_TTL_MS);
   if (hit) return hit;
   const fresh = await priceRangeRaw(q, brand, model, typeAr, catKeyHint);
