@@ -58,7 +58,7 @@ upload page path decides the repo and folder: `github.com/mawqii-app/maraya/uplo
 **Price cache.** Every lookup's result is cached under a key prefixed `vNNN:price:`. **Bump that
 prefix on any change to price logic or payload shape**, or the page keeps serving the old shape from
 cache — this bit twice today (a new directory entry and a reverted filter both stayed invisible
-until the bump). Current: `v102`.
+until the bump). Current: `v104`.
 
 ## The source registry
 
@@ -184,7 +184,7 @@ a real user pays once and never again. 649 offers from 40 stores, no slow store,
 other fresh queries that hour: «حمام كريم للشعر» 9,242ms, «تونيك للشعر» 9,523ms. Decision taken: do
 not cut store coverage to hit a number — 649 offers from 40 stores is the product.
 
-The price cache was already there (4h TTL, `v103:price:` prefix); its key now normalises the query
+The price cache was already there (4h TTL, `v103:price:` prefix, now `v104`); its key now normalises the query
 (trim, collapse spaces, drop tatweel and harakat) so two spellings of the same search share one row:
 «شامبو» then «شامبو   » answered in 268ms from the same entry. Repeat searches are sub-second.
 
@@ -226,3 +226,17 @@ What a person with the app already installed has to do: the old home-screen icon
 window if ميزان is installed. Open the new address once in the browser and install from there; then
 delete the old icon. Nothing else changes — settings and reports are per-origin, and the origin is
 unchanged, so the saved theme and the device id carry over.
+
+## A query that matched nothing used to answer with a watch — 23 Dec
+
+Report id=9 (23 Dec 01:30 UTC) said «السعر غلط» on «معجون أسنان دابر المسواك» with price **2540** at «GC ستورز».
+
+**What it was.** GC ستورز is `gcshopeg.com`, a watch and Zippo shop, and its Shopify search returns its own catalogue for *any* term (its suggest API answers «مسواك» and «معجون» with G-SHOCK and Casio watches). Its catalogue has several items at exactly 2,540 (CASIO AE-1500WHX-3AVDF, a Zippo «PLANETA», a Brushed Chrome Vintage lighter). The row's `query` was an article title, so `/lookup` took its first non-type word — **Instagram** — as the brand, ran the wider `${brand} ${type}` store query, and GC ستورز answered with its catalogue; the cheapest of those became the headline price. Nothing about the query matched anything.
+
+**The fix** (in `priceRangeRaw`, before filtering): if a brand is present and **no returned title contains any brand token** (normalised, diacritic-insensitive substring), publish an empty range with `noMatch: true` — count 0, total 0. The wider brand query stays for real brands. No price cap was added; the last one deleted genuine premium products. Cache prefix bumped `v103` → `v104` so the poisoned ranges cached earlier are not served again.
+
+**Measured after** (live endpoint): article title + عطر → 0 offers, `no_match` (was 5 offers, 88–255); «دابر المسواك» → 138 offers 49–229; «شامبو هيد اند شولدرز» → 79 offers 128–250 unchanged; «Cetaphil» → 22 offers 1200–2424, no regression.
+
+**On the page**: `no_match` now renders a «مفيش نتائج» chip and «مفيش نتائج للبحث ده — جرّب اسم منتج أو براند.» in both apps, instead of the «محتاج إعادة محاولة» chip that implied a temporary failure.
+
+**Still open**: the «اللي شايفه في الصورة» block still prints the nonsense brand («Instagram») and the article's tail as the model in the no-match state. Hiding those two rows when `no_match` needs a condition that does not touch the photo path, where `brand_guess` is real.
