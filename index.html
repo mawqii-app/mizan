@@ -649,7 +649,7 @@ function render(data){
     $("rModelRange").textContent = "";
     $("priceHead").textContent = p.unavailable ? "السعر في مصر (جنيه)" : "نطاق السعر الغالب في مصر (جنيه)";
     $("rLevel").innerHTML = p.unavailable
-      ? `<span class="chip">محتاج إعادة محاولة</span> ${esc(p.unavailable_ar || "الأسعار مش متاحة دلوقتي، جرّب تاني بعد دقيقة")}`
+      ? `<span class="chip">${p.no_match ? "مفيش نتائج" : "محتاج إعادة محاولة"}</span> ${esc(p.unavailable_ar || "الأسعار مش متاحة دلوقتي، جرّب تاني بعد دقيقة")}`
       : "";
     $("rOffers").innerHTML = `<p class="tiny" style="text-align:start">مفيش عروض مطابقة على نون أو أمازون مصر للاستعلام ده. جرّب تصور البراند أو الموديل بوضوح، أو دوّر يدوي: <a href="https://www.noon.com/egypt-en/search/?q=${encodeURIComponent(a.search_query || a.product_type_ar || "")}" target="_blank" rel="noopener">نون</a> · <a href="https://www.amazon.eg/s?k=${encodeURIComponent(a.search_query || a.product_type_ar || "")}" target="_blank" rel="noopener">أمازون</a></p>`;
   }
