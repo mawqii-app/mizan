@@ -267,7 +267,17 @@ GC ستورز, and «ساعة كاسيو»+عطر gets no watch shop at all.
 - Not probed by these endpoint shapes: naturebeautyeg.com and gbeauty.shop (404 — they are read
   through their catalogue, not a search endpoint), waffarlk.com (403 to bots).
 
-**Residual, by design.** A nonsense *Arabic* query still returns offers from Latin-titled beauty
-stores (zynah, 10.8, لولا بيوتي), because the rule keeps English catalogues on purpose. Closing that
-needs the echo test run against the query actually sent to that store (its English type word), not
-the user's raw string — the next refinement, not a price cap.
+**Narrowed the same day: the token test runs only on the five stores that proved they echo.** Running
+it on every store cost coverage on ordinary words. «عطر» is the proof of principle: a perfume shop's
+titles say «بارفان» and «أو دو تواليت», never «عطر», so a whole-store token test is the wrong shape
+for a language with synonyms. The guard now skips any store that is not in
+`ECHO_STORES = {فلميرا, جلو كوزمتكس, صيدليات عمران, زيناه, عزام ووتشز}` — the five the nonsense-term
+audit named. Measured after narrowing: «عطر» 408 offers, «شامبو» 647, «دابر المسواك» 142 — full
+coverage, none of it lost to the guard.
+
+**Accepted, not open.** A nonsense *Arabic* query still returns offers (~55 for «سسسسسس»+عطر), from
+stores that are not on the five-store list, and the five themselves are only dropped when their titles
+are in the query's own script — their Latin titles exempt them from an Arabic query. That is the
+deliberate trade: erring toward showing something beats hiding real offers from a perfume shop whose
+catalogue is titled in English. Do not widen the test again without a coverage measurement on «عطر»
+and «شامبو» first.
