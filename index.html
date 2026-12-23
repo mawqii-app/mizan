@@ -243,8 +243,8 @@
     <div class="card">
       <h2>اللي شايفه في الصورة</h2>
       <div class="kv"><span>نوع المنتج</span><b id="rType">—</b></div>
-      <div class="kv"><span>البراند المتوقع</span><b id="rBrand">—</b></div>
-      <div class="kv"><span>الموديل</span><b id="rModel">—</b></div>
+      <div class="kv" id="rBrandRow"><span>البراند المتوقع</span><b id="rBrand">—</b></div>
+      <div class="kv" id="rModelRow"><span>الموديل</span><b id="rModel">—</b></div>
       <div class="kv"><span>ثقة القراءة</span><b id="rConf">—</b></div>
       <div class="kv hidden" id="rBarcodeRow"><span>الباركود</span><b id="rBarcode">—</b></div>
       <p id="rSummary" style="color:var(--muted);font-size:14px;margin:10px 0 0"></p>
@@ -513,6 +513,12 @@ function redraw() { if (lastRaw) render(lastRaw); }
 function render(data){
   const a = data.analysis || {};
   const p = data.prices || {};
+  // A no-match result carries a brand guessed from the query string, not read from
+  // anything real: showing it presents a guess as a finding. The photo path never
+  // sets no_match, so the brand it actually read stays on screen.
+  const nm = (data.prices || {}).no_match === true;
+  $("rBrandRow").classList.toggle("hidden", nm);
+  $("rModelRow").classList.toggle("hidden", nm);
   $("rType").textContent = a.product_type_ar || "—";
   $("rBrand").textContent = a.brand_guess || "مش واضح";
   $("rModel").textContent = a.model_pinned
