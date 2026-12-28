@@ -72,6 +72,11 @@
   .chip{font-size:12.5px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:#111a31;color:var(--muted)}
   .chip.hi{color:#ffd9df;border-color:#5d2534;background:#2a1420}
   .chip.md{color:#ffe9b8;border-color:#5b4519;background:#241c0e}
+  /* Each note is its own row: the chip never overlaps the sentence under it,
+     and on a narrow screen the text drops to the next line instead. */
+  #rLevel .nrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:0 0 8px;line-height:1.7}
+  #rLevel .nrow:last-child{margin-bottom:0}
+  #rLevel .nrow .chip{flex:0 0 auto;max-width:100%}
   .sign{padding:10px 0;border-bottom:1px dashed var(--line)}
   .sign:last-child{border-bottom:0}
   .sign .s{font-weight:700}
@@ -571,7 +576,7 @@ function render(data){
     if (window.__ocr) {
       notes.unshift(`<span class="chip" style="background:#0f5132;color:#d1f2df">الموديل من الملصق</span> قارئ الملصق طلع <b>${esc(window.__ocr.model)}</b>${window.__ocr.brand ? " · " + esc(window.__ocr.brand) : ""}، فبحثنا بالسعر على طول من غير تحليل صورة.`);
     }
-    $("rLevel").innerHTML = notes.join("<br>");
+    $("rLevel").innerHTML = notes.map((n) => `<div class="nrow">${n}</div>`).join("");
     $("rMin").textContent = egp(p.low);
     $("rMax").textContent = egp(p.high);
     $("rCount").textContent = p.count ? `من ${p.count} عرض مطابق${p.main_store ? " · " + p.main_store : ""}` : "";
@@ -665,7 +670,7 @@ function render(data){
       p.unavailable ? `<span class="chip">${p.no_match ? "مفيش نتائج" : "محتاج إعادة محاولة"}</span> ${esc(p.unavailable_ar || "الأسعار مش متاحة دلوقتي، جرّب تاني بعد دقيقة")}` : "",
       partialLine,
       unreachLine,
-    ].filter(Boolean).join("<br>");
+    ].filter(Boolean).map((n) => `<div class="nrow">${n}</div>`).join("");
     $("rOffers").innerHTML = `<p class="tiny" style="text-align:start">مفيش عروض مطابقة على نون أو أمازون مصر للاستعلام ده. جرّب تصور البراند أو الموديل بوضوح، أو دوّر يدوي: <a href="https://www.noon.com/egypt-en/search/?q=${encodeURIComponent(a.search_query || a.product_type_ar || "")}" target="_blank" rel="noopener">نون</a> · <a href="https://www.amazon.eg/s?k=${encodeURIComponent(a.search_query || a.product_type_ar || "")}" target="_blank" rel="noopener">أمازون</a></p>`;
   }
 
