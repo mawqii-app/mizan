@@ -557,6 +557,8 @@ function render(data){
     ? `<span class="chip" style="background:#7a4a1f;color:#ffe6cc">نتايج جزئية</span> ${slowN.length ? `المتاجر دي مجاوبتش في الوقت: ${slowN.map(esc).join("، ")} — فالنطاق ده مش السوق كله` : esc(p.partial_ar || "النتايج دي مش كاملة، فخد بالك إنها مش السوق كله")}`
     : "";
   const unreachLine = p.unreachable_ar ? `<span class="chip">متاجر مش متاحة</span> ${esc(p.unreachable_ar)}` : "";
+  // A store we could not refresh today is named, not silently missing.
+  const exclLine = p.excluded_ar ? `<span class="chip">مش داخلة المقارنة</span> ${esc(p.excluded_ar)}` : "";
   if (p.low && p.high) {
     $("priceCard").classList.remove("hidden");
     const brandLevel = p.level === "brand";
@@ -570,6 +572,7 @@ function render(data){
     if (p.category_note_ar) notes.push(`<span class="chip">نوع واحد</span> ${esc(p.category_note_ar)}`);
     if (partialLine) notes.push(partialLine);
     if (unreachLine) notes.push(unreachLine);
+    if (exclLine) notes.push(exclLine);
     if (p.price_sanity_ar) notes.push(`<span class="chip" style="background:#7a1f1f;color:#ffd7d7">سعر أقل من السوق</span> ${esc(p.price_sanity_ar)}`);
     if (p.wholesale_only) notes.push(`<span class="chip">جملة</span> كل العروض اللي لقيناها بالجملة، فمفيش نطاق تجزئة نعرضه — دي أسعار موردين مش أسعار محلات.`);
     else if (p.wholesale_count > 0) notes.push(`<span class="chip">جملة</span> ${esc(String(p.wholesale_count))} عرض بالجملة اتشال من النطاق — دي أسعار موردين مش أسعار محلات.`);
@@ -670,6 +673,7 @@ function render(data){
       p.unavailable ? `<span class="chip">${p.no_match ? "مفيش نتائج" : "محتاج إعادة محاولة"}</span> ${esc(p.unavailable_ar || "الأسعار مش متاحة دلوقتي، جرّب تاني بعد دقيقة")}` : "",
       partialLine,
       unreachLine,
+      exclLine,
     ].filter(Boolean).map((n) => `<div class="nrow">${n}</div>`).join("");
     $("rOffers").innerHTML = `<p class="tiny" style="text-align:start">مفيش عروض مطابقة على نون أو أمازون مصر للاستعلام ده. جرّب تصور البراند أو الموديل بوضوح، أو دوّر يدوي: <a href="https://www.noon.com/egypt-en/search/?q=${encodeURIComponent(a.search_query || a.product_type_ar || "")}" target="_blank" rel="noopener">نون</a> · <a href="https://www.amazon.eg/s?k=${encodeURIComponent(a.search_query || a.product_type_ar || "")}" target="_blank" rel="noopener">أمازون</a></p>`;
   }
