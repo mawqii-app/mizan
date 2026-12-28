@@ -1136,6 +1136,125 @@ async function wooSearch(host: string, storeName: string, q: string, opts?: { wh
   }
 }
 
+// صيدلية وان (onepharmacyeg.com): every endpoint on that host answers in 16-32
+// seconds — its search API, its HTML search page, even its 404s — so a live
+// search always lost the race, and the store was dropped and named as the slow
+// one on nearly every query. Its whole catalogue is 167 products, so it is
+// pulled once a day in the background and the query is matched locally instead
+// of asking the store on the critical path. When today's pull has not landed
+// yet, the store is left out of the comparison and the page says so.
+const ONE_PHARMACY = { host: "onepharmacyeg.com", name: "صيدلية وان" };
+type OneCatItem = { title: string; price: number; was: number | null; url: string; qty: number };
+let oneCatPullAt = 0;
+
+async function onePharmacyPull(): Promise<OneCatItem[] | null> {
+  // per_page=100 is rejected by that server (500 after half a minute), so four
+  // pages of 50 are asked at once; a page that fails under the parallel load is
+  // retried once on its own.
+  const pages = [1, 2, 3, 4];
+  const grab = async (pg: number) => {
+    const r = await fetch(
+      `https://${ONE_PHARMACY.host}/wp-json/wc/store/v1/products?per_page=50&page=${pg}`,
+      { headers: { "user-agent": UA_DESK, accept: "application/json" }, signal: AbortSignal.timeout(30000) },
+    );
+    if (!r.ok) throw new Error(`page ${pg} ${r.status}`);
+    const arr = await r.json();
+    return Array.isArray(arr) ? arr : [];
+  };
+  const items: OneCatItem[] = [];
+  const take = (arr: any[]) => {
+    for (const p of arr) {
+      const pr = p?.prices ?? {};
+      if (String(pr.currency_code ?? "").toUpperCase() !== "EGP") continue;
+      const minor = Number(pr.currency_minor_unit ?? 2);
+      const div = Math.pow(10, isFinite(minor) ? minor : 2);
+      const price = Number(pr.price) / div;
+      const regular = Number(pr.regular_price) / div;
+      const title = String(p?.name ?? "")
+        .replace(/&#0?38;/g, "&")
+        .replace(/&amp;/g, "&")
+        .replace(/&quot;/g, '"')
+        .replace(/&#0?39;/g, "'")
+        .replace(/\s+/g, " ")
+        .trim();
+      const url = String(p?.permalink ?? "");
+      if (!isFinite(price) || price <= 0 || !title || !url) continue;
+      items.push({
+        title: title.slice(0, 140),
+        price,
+        was: isFinite(regular) && regular > price ? regular : null,
+        url,
+        qty: bundleQty(title),
+      });
+    }
+  };
+  const settled = await Promise.allSettled(pages.map(grab));
+  settled.forEach((r) => {
+    if (r.status === "fulfilled") take(r.value);
+  });
+  for (let i = 0; i < settled.length; i++) {
+    if (settled[i].status !== "rejected") continue;
+    try {
+      take(await grab(pages[i]));
+    } catch {
+      // a page that still fails leaves a partial catalogue, which is not fatal
+    }
+  }
+  if (!items.length) return null;
+  return items;
+}
+
+async function onePharmacyCatalog(): Promise<{ items: OneCatItem[]; at: string } | null> {
+  const key = "v107:woo-cat:onepharmacyeg.com";
+  const hit = await cacheGet<{ items: OneCatItem[]; at: string }>(key, 24 * 60 * 60 * 1000);
+  if (hit && hit.items?.length) return hit;
+  // Today's pull is not in yet: start it after the response instead of holding
+  // the lookup for half a minute, and leave the store out of this one.
+  if (Date.now() - oneCatPullAt > 10 * 60 * 1000) {
+    oneCatPullAt = Date.now();
+    const job = (async () => {
+      const items = await onePharmacyPull();
+      if (!items) {
+        noteSource("onepharmacyeg", { ok: false, reason: "catalog pull failed" });
+        return;
+      }
+      await cachePut(key, { items, at: new Date().toISOString().slice(0, 10) });
+      noteSource("onepharmacyeg", { ok: true, catalog: items.length });
+    })().catch(() => undefined);
+    const rt = (globalThis as any).EdgeRuntime;
+    if (rt && typeof rt.waitUntil === "function") rt.waitUntil(job);
+  }
+  return null;
+}
+
+// The catalogue offers carry the date they were pulled, so a price that came
+// from a snapshot is never shown as a live one.
+function onePharmacyMatch(cat: { items: OneCatItem[]; at: string }, q: string): Offer[] {
+  const words = tokens(q).filter((w) => w.length > 2);
+  if (!words.length) return [];
+  const out: Offer[] = [];
+  for (const it of cat.items) {
+    const t = it.title.toLowerCase();
+    if (!words.some((w) => hasToken(t, w))) continue;
+    out.push({
+      store: ONE_PHARMACY.name,
+      title: it.title,
+      price: it.price,
+      was_price: it.was,
+      bundle_qty: it.qty > 1 ? it.qty : undefined,
+      unit_price: it.qty > 1 ? Math.round((it.price / it.qty) * 100) / 100 : undefined,
+      url: it.url,
+      currency: "EGP",
+      updated_at: cat.at,
+      seller: null,
+      seller_type: "unknown" as SellerType,
+      seller_rating: null,
+      seller_ratings: null,
+    });
+  }
+  return out;
+}
+
 // بيور كوزمو (كفر الشيخ): static pages, and the whole catalogue is embedded in
 // /search as a JS array with price and old_price in EGP. One fetch covers it.
 async function purecosmoSearch(q: string, storeName: string): Promise<Offer[]> {
@@ -1906,7 +2025,8 @@ async function priceRangeRaw(q: string, brand: string, model: string, typeAr: st
     { host: "gardeniapharmacies.com", name: "جاردينيا" },
     { host: "draser.online", name: "صيدليات د. آسر" },
     // Tanta / Delta, WooCommerce Store API with EGP minor units.
-    { host: "onepharmacyeg.com", name: "صيدلية وان" },
+    // صيدلية وان moved out of this list: its store API answers in 16-32s, past
+    // the deadline, so it is served from a daily catalogue (onePharmacySearch).
     { host: "af-pharmacy.com", name: "صيدليات د. أحمد فتحي" },
     { host: "ebrampharmacies.com", name: "صيدليات د. إبرام" },
     { host: "eldawaelmasry.com", name: "الدواء المصري" },
@@ -2001,8 +2121,18 @@ async function priceRangeRaw(q: string, brand: string, model: string, typeAr: st
   const TECH_CATS = new Set(["phone", "laptop", "tablet", "headphones", "appliance", "watch"]);
   const askTech = TECH_CATS.has(catAll) || catAll === "other";
   const askWatch = catAll === "watch" || catAll === "other";
+  let onePharmacyIn = true;
+  const onePharmacyJob = async (): Promise<Offer[]> => {
+    const cat = await onePharmacyCatalog();
+    if (!cat) {
+      onePharmacyIn = false;
+      return [];
+    }
+    return onePharmacyMatch(cat, queries[0]);
+  };
   const jobs: { store: string; p: Promise<Offer[]> }[] = [
     ...beautyJobs,
+    { store: ONE_PHARMACY.name, p: onePharmacyJob() },
     ...queries.map((x) => ({ store: "نون", p: noonSearch(x) })),
     ...queries.map((x) => ({ store: "أمازون مصر", p: amazonSearch(x) })),
     { store: "جوميا", p: jumiaSearch(queries[0]) },
@@ -2028,6 +2158,7 @@ async function priceRangeRaw(q: string, brand: string, model: string, typeAr: st
     new Promise((res) => setTimeout(res, budgetLeft())),
   ]);
   const slowStores = [...new Set(jobs.filter((j) => !answered.has(j.store)).map((j) => j.store))];
+  const excludedStores = onePharmacyIn ? [] : [ONE_PHARMACY.name];
   let offers = landed;
 
   const seen = new Set<string>();
@@ -2212,7 +2343,7 @@ async function priceRangeRaw(q: string, brand: string, model: string, typeAr: st
         storeConflict: false, mainStore: null, count: 0, total: 0,
         dropped: total, droppedAccessory: 0, droppedMismatch: total,
         cheapest: null, priceSanity: null, specialistStores: [],
-        unreachableStores, slowStores, partial: true, noMatch: true,
+        unreachableStores, excludedStores, slowStores, partial: true, noMatch: true,
       } as any;
     }
   }
@@ -2369,11 +2500,11 @@ async function priceRangeRaw(q: string, brand: string, model: string, typeAr: st
         storeConflict: false, mainStore: null, count: 0, total,
         dropped: total - wholesalePool.length, droppedAccessory, droppedMismatch,
         cheapest: null, priceSanity: null, specialistStores: [],
-        unreachableStores, slowStores, partial: true,
+        unreachableStores, excludedStores, slowStores, partial: true,
         wholesaleOnly: true, wholesaleCount: wholesalePool.length,
       } as any;
     }
-    return { offers: [], low: null, high: null, median: null, byStore: [], brandFallback: false, modelHits: 0, categoryInferred: null, sellerNote, storeConflict: false, mainStore: null, count: 0, total, dropped: total, droppedAccessory, droppedMismatch, cheapest: null, priceSanity: null, specialistStores: [], unreachableStores, slowStores, partial: true };
+    return { offers: [], low: null, high: null, median: null, byStore: [], brandFallback: false, modelHits: 0, categoryInferred: null, sellerNote, storeConflict: false, mainStore: null, count: 0, total, dropped: total, droppedAccessory, droppedMismatch, cheapest: null, priceSanity: null, specialistStores: [], unreachableStores, excludedStores, slowStores, partial: true };
   }
 
   const groups = new Map<string, number[]>();
@@ -2519,6 +2650,7 @@ async function priceRangeRaw(q: string, brand: string, model: string, typeAr: st
     storeDebug,
     unreachableStores,
     slowStores,
+    excludedStores,
     partial,
   };
 }
@@ -2532,7 +2664,7 @@ function cacheNorm(s: string) {
 }
 
 async function priceRange(q: string, brand: string, model: string, typeAr: string, catKeyHint = "") {
-  const key = `v106:price:${cacheNorm(q)}|${cacheNorm(brand)}|${cacheNorm(model)}|${cacheNorm(typeAr)}|${catKeyHint}`;
+  const key = `v107:price:${cacheNorm(q)}|${cacheNorm(brand)}|${cacheNorm(model)}|${cacheNorm(typeAr)}|${catKeyHint}`;
   const hit = await cacheGet<Awaited<ReturnType<typeof priceRangeRaw>>>(key, PRICE_TTL_MS);
   if (hit) return hit;
   const fresh = await priceRangeRaw(q, brand, model, typeAr, catKeyHint);
@@ -3044,6 +3176,10 @@ Deno.serve(async (req) => {
       unreachable_ar: ((prices as any).unreachableStores ?? []).length
         ? `مقدرناش نوصل: ${((prices as any).unreachableStores as string[]).join("، ")}`
         : null,
+      excluded_stores: (prices as any).excludedStores ?? [],
+      excluded_ar: ((prices as any).excludedStores ?? []).length
+        ? `مش داخلة المقارنة النهاردة: ${((prices as any).excludedStores as string[]).join("، ")}`
+        : null,
       slow_stores: (prices as any).slowStores ?? [],
       store_debug: (prices as any).storeDebug ?? [],
       partial: (prices as any).partial === true,
@@ -3165,6 +3301,10 @@ async function priceSection(a: any) {
       unreachable_stores: (prices as any).unreachableStores ?? [],
       unreachable_ar: ((prices as any).unreachableStores ?? []).length
         ? `مقدرناش نوصل: ${((prices as any).unreachableStores as string[]).join("، ")}`
+        : null,
+      excluded_stores: (prices as any).excludedStores ?? [],
+      excluded_ar: ((prices as any).excludedStores ?? []).length
+        ? `مش داخلة المقارنة النهاردة: ${((prices as any).excludedStores as string[]).join("، ")}`
         : null,
       slow_stores: (prices as any).slowStores ?? [],
       partial: (prices as any).partial === true,
